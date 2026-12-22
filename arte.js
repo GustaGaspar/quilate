@@ -334,9 +334,9 @@ const Arte = (() => {
     CENAS[c.nivel - 1][(R() * 3) | 0](x, W, H, P, R, c.cor); acabamento(x, W, H, R);
     const gt = x.createLinearGradient(0, 0, 0, 190); gt.addColorStop(0, 'rgba(10,8,16,.8)'); gt.addColorStop(1, 'rgba(10,8,16,0)'); x.fillStyle = gt; x.fillRect(0, 0, W, 190);
     const gb = x.createLinearGradient(0, H - 200, 0, H); gb.addColorStop(0, 'rgba(10,8,16,0)'); gb.addColorStop(.38, 'rgba(10,8,16,.8)'); gb.addColorStop(1, 'rgba(10,8,16,.94)'); x.fillStyle = gb; x.fillRect(0, H - 200, W, 200);
-    CORES.filter(k => c.custo[k]).forEach((k, i) => selo(x, k, c.custo[k], 80 + i * 117, H - 84, 50));
-    gema(x, c.cor, W - 98, 102, 62);
-    if (c.pt) medalha(x, 98, 102, 64, c.pt);
+    CORES.filter(k => c.custo[k]).forEach((k, i) => selo(x, k, c.custo[k], 74 + i * 121, H - 86, 60));
+    gema(x, c.cor, W - 100, 104, 74);
+    if (c.pt) medalha(x, 100, 104, 82, c.pt);
     x.restore();
     rr(x, 8, 8, W - 16, H - 16, 33); x.lineWidth = 16; x.strokeStyle = grad(x, 0, 0, W, H, P.claro, P.base, P.escuro, P.base); x.stroke();
     rr(x, 18, 18, W - 36, H - 36, 25); x.lineWidth = 2.5; x.strokeStyle = 'rgba(255,226,150,.85)'; x.stroke();

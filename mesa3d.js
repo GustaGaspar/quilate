@@ -1,14 +1,15 @@
 // Mesa 3D do Quilate (three.js): mostra o estado do jogo como peças físicas e anima o que muda
 const Mesa = (() => {
   const T = THREE, ORD = ['w', 'u', 'g', 'r', 'k', 'o'], CORES5 = ['w', 'u', 'g', 'r', 'k'];
-  const CW = 1, CH = 1.4, CT = .02, PW = 1.06, PT = .05, FR = .34, FH = .078, ZS = .98, ZF = .86, ZP = .68;
+  // cartas do meio maiores (1.2); nas áreas dos jogadores a escala ZS compensa
+  const CW = 1.2, CH = 1.68, CT = .02, PW = 1.06, PT = .05, FR = .34, FH = .078, ZS = .98 / 1.2, ZF = .86, ZP = .68;
   // lugares em volta da mesa: S = quem olha (você); a = giro da área do jogador
   // o meio da mesa: deitado (fichas à esquerda, patronos à direita) ou em pé (patronos em cima, fichas embaixo)
-  const MEIO = { deitado: [-4.5, 4.3, -3.0, 3.0], empe: [-3.2, 3.2, -4.05, 4.05] };
+  const MEIO = { deitado: [-4.5, 4.85, -3.0, 3.0], empe: [-3.45, 3.55, -4.3, 4.3] };
   const meio = () => MEIO[retrato ? 'empe' : 'deitado'];
   // todos veem a mesa do mesmo jeito (cartas de pé para quem olha): você embaixo,
   // adversários em tamanho menor nas laterais (deitado) ou numa fileira em cima (em pé)
-  const E_LADO = .56;
+  const E_LADO = .48;
   function montarLugares(n) {
     const m = meio(), cx = (ZONA[0] + ZONA[1]) / 2, cz = (ZONA[2] + ZONA[3]) / 2;
     const L = [{ x: 0, z: m[3] + .05 - ZONA[2], a: 0, e: 1 }];
@@ -18,8 +19,8 @@ const Mesa = (() => {
     if (retrato) {
       const k = n - 1, e = Math.min(.6, (m[1] - m[0] + 1.6) / (k * (ZONA[1] - ZONA[0] + .3))), w = (ZONA[1] - ZONA[0] + .3) * e;
       for (let j = 0; j < k; j++) L.push(cima(e, (j - (k - 1) / 2) * w));
-    } else if (n === 2) L.push(dir(.68));
-    else if (n === 3) L.push(esq(.6), dir(.6));
+    } else if (n === 2) L.push(dir(.54));
+    else if (n === 3) L.push(esq(.5), dir(.5));
     else L.push(esq(E_LADO), cima(E_LADO), dir(E_LADO));
     return L;
   }
@@ -63,11 +64,11 @@ const Mesa = (() => {
   }
 
   // ---------- posições ----------
-  const pCarta = (nv, j) => retrato ? V(-1.2 + j * 1.2, CT / 2, (1 - nv) * 1.7) : V(-1.45 + j * 1.2, CT / 2, (1 - nv) * 1.7);
-  const pMonte = nv => retrato ? V(-2.4, 0, (1 - nv) * 1.7) : V(-2.75, 0, (1 - nv) * 1.7);
-  const pBanco = ci => retrato ? V(-2.5 + ci, 0, 3.25) : V(-4.0, 0, -2.5 + ci);
+  const pCarta = (nv, j) => retrato ? V(-1.4 + j * 1.42, CT / 2, (1 - nv) * 1.95) : V(-1.35 + j * 1.42, CT / 2, (1 - nv) * 1.95);
+  const pMonte = nv => retrato ? V(-2.75, 0, (1 - nv) * 1.95) : V(-2.85, 0, (1 - nv) * 1.95);
+  const pBanco = ci => retrato ? V(-2.5 + ci, 0, 3.55) : V(-4.05, 0, -2.5 + ci);
   const pNumBanco = ci => retrato ? pBanco(ci).add(V(0, .004, .58)) : pBanco(ci).add(V(-.58, .004, 0));
-  const pPat = i => retrato ? V((i - (nPat - 1) / 2) * 1.2, PT / 2, -3.3) : V(3.7, PT / 2, (i - (nPat - 1) / 2) * 1.2);
+  const pPat = i => retrato ? V((i - (nPat - 1) / 2) * 1.2, PT / 2, -3.6) : V(4.25, PT / 2, (i - (nPat - 1) / 2) * 1.2);
   const alturaMonte = n => n * .011 + .004;
   const topoMonte = nv => pMonte(nv).add(V(0, alturaMonte(st.montes[nv] ? st.montes[nv].userData.n : 0) + CT / 2, 0));
   function casaBanco(c, i, f) { return pBanco(ORD.indexOf(c)).add(V(f.userData.jx, FH / 2 + i * FH * 1.03, f.userData.jz)); }
@@ -411,7 +412,7 @@ const Mesa = (() => {
       calcularCaixa(); reposicionar(); posicoesFixas();
     }
     const [x0, x1, z0, z1] = caixaMesa.map((v, i) => v + (i % 2 ? .15 : -.15)), centro = V((x0 + x1) / 2, 0, (z0 + z1) / 2), p = V();
-    const pitch = retrato ? 1.12 : 1.02, dir = V(0, Math.sin(pitch), Math.cos(pitch)), L = areaLivre();
+    const pitch = retrato ? 1.15 : 1.12, dir = V(0, Math.sin(pitch), Math.cos(pitch)), L = areaLivre();
     const cx = L.x + L.w / 2, cy = L.y + L.h / 2; let dx = W / 2 - cx, dy = H / 2 - cy;
     const testa = d => {
       cam.position.copy(centro).addScaledVector(dir, d); cam.lookAt(centro); cam.setViewOffset(W, H, dx, dy, W, H); cam.updateMatrixWorld();
@@ -437,7 +438,7 @@ const Mesa = (() => {
     // neblina acompanha a distância da câmera (senão a mesa some no escuro de longe)
     cena.fog.near = d + 12; cena.fog.far = d + 55;
   }
-  function centrar() { vista.mexeu = false; Object.assign(vista.alvo, { yaw: 0, pitch: vista.base || 1.02, zoom: 1 }); vista.alvo.pan.set(0, 0, 0); }
+  function centrar() { vista.mexeu = false; Object.assign(vista.alvo, { yaw: 0, pitch: vista.base || 1.12, zoom: 1 }); vista.alvo.pan.set(0, 0, 0); }
   // marcas das cartas, números do banco e montes seguem o arranjo atual
   function posicoesFixas() {
     st.slots.forEach((l, nv) => l.forEach((s, j) => s.marca.position.copy(pCarta(nv, j)).setY(.003)));
@@ -651,7 +652,7 @@ const Mesa = (() => {
   function iniciar() {
     dom = document.getElementById('gl');
     try { R3 = new T.WebGLRenderer({ canvas: dom, antialias: true }); } catch (e) { R3 = null; return false; }
-    R3.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); R3.shadowMap.enabled = true; R3.shadowMap.type = T.PCFSoftShadowMap;
+    R3.setPixelRatio(Math.min(Math.max(devicePixelRatio || 1, 1.5), 2)); // um pouco acima da tela deixa o texto das cartas mais nítido R3.shadowMap.enabled = true; R3.shadowMap.type = T.PCFSoftShadowMap;
     R3.toneMapping = T.ACESFilmicToneMapping; R3.toneMappingExposure = 1.1;
     cena = new T.Scene(); cena.background = new T.Color(0x0b0810); cena.fog = new T.Fog(0x120a0c, 30, 70);
     cam = new T.PerspectiveCamera(30, 1, .5, 200);
