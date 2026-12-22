@@ -79,6 +79,19 @@ body.arrastaCarta #mao::before{content:'Solte aqui para reservar';position:absol
 .erro{color:#ff8a8a;min-height:1em}
 label{display:block;margin:7px 0}
 select,input{font:inherit;background:#2c2438;color:var(--txt);border:1px solid var(--borda);border-radius:7px;padding:5px 8px}
+.conta{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:4px 0 10px}.conta small{color:var(--sub);flex-basis:100%}.conta .pts{font:700 20px Georgia,serif;color:var(--ouro)}
+.liga{font-size:11px;font-weight:700;color:var(--cor);border:1px solid var(--cor);border-radius:9px;padding:1px 7px;margin-left:6px;vertical-align:2px}
+.abas{display:flex;gap:4px;justify-content:center;border-bottom:1px solid var(--borda);margin-bottom:10px}
+.abas button{border-radius:9px 9px 0 0;border-bottom:none;background:transparent;opacity:.7}.abas button.on{background:#3a2e4c;opacity:1;color:var(--ouro)}
+#aba{min-height:150px;min-width:min(420px,80vw)}
+.lista{max-height:42vh;overflow:auto;text-align:left}
+.sala,.rk{display:flex;align-items:center;gap:10px;padding:7px 8px;border-bottom:1px solid rgba(255,255,255,.07)}
+.sala b,.rk b{flex:1;font-weight:600}.sala b small{display:block;color:var(--sub);font-weight:400;font-size:12px}
+.rk>span:first-child{min-width:32px;text-align:center}.rk .pts{font:700 18px Georgia,serif;color:var(--ouro)}.rk.eu{background:rgba(232,185,58,.12);border-radius:8px}
+.vazia{color:var(--sub);text-align:center;padding:18px 0}
+.criar{text-align:left;margin:10px 0;padding:6px 10px;border:1px solid var(--borda);border-radius:10px}.criar summary{cursor:pointer;color:var(--ouro)}
+.girando{display:inline-block;color:var(--ouro);animation:gira 1.2s linear infinite}@keyframes gira{to{transform:rotate(360deg)}}
+.placa .rel{font:600 13px ui-monospace,monospace;color:var(--sub);background:rgba(0,0,0,.35);border-radius:8px;padding:2px 6px}.placa .rel.pouco{color:#ff8a8a}
 #regras{text-align:left;font-size:14px;line-height:1.5;max-height:60vh;overflow:auto}
 @keyframes surge{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 /* celular / tela em pé */
@@ -102,7 +115,7 @@ select,input{font:inherit;background:#2c2438;color:var(--txt);border:1px solid v
 <body>
 <canvas id="gl"></canvas>
 <div id="vinheta"></div>
-<div id="topo"><h1>QUILATE</h1><div id="msg"></div><button onclick="Mesa.centrar()" title="Volta a câmera para o lugar (ou clique duas vezes na mesa)">Centralizar</button><button id="bSom" onclick="alternarSom()">Som</button><button onclick="mostrarRegras()">Regras</button><button onclick="ON?sairOnline():telaInicio()">Novo jogo</button></div>
+<div id="topo"><h1>QUILATE</h1><div id="msg"></div><button onclick="Mesa.centrar()" title="Volta a câmera para o lugar (ou clique duas vezes na mesa)">Centralizar</button><button id="bSom" onclick="alternarSom()">Som</button><button onclick="mostrarRegras()">Regras</button><button onclick="sairPerguntando()">Novo jogo</button></div>
 <div id="placas"></div>
 <div id="acoes"></div>
 <div id="mao"></div>
@@ -111,10 +124,10 @@ select,input{font:inherit;background:#2c2438;color:var(--txt);border:1px solid v
 <div id="aviso"></div>
 <div id="zoom"><img alt=""></div>
 <div id="fundo"><div id="caixa"></div></div>
-<script src="lib/three.min.js?v=6"></script>
-<script src="sons.js?v=6"></script>
-<script src="arte.js?v=6"></script>
-<script src="mesa3d.js?v=6"></script>
-<script src="jogo.js?v=6"></script>
+<script src="lib/three.min.js?v=7"></script>
+<script src="sons.js?v=7"></script>
+<script src="arte.js?v=7"></script>
+<script src="mesa3d.js?v=7"></script>
+<script src="jogo.js?v=7"></script>
 </body>
 </html>
