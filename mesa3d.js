@@ -1,16 +1,29 @@
 // Mesa 3D do Quilate (three.js): mostra o estado do jogo como peças físicas e anima o que muda
 const Mesa = (() => {
   const T = THREE, ORD = ['w', 'u', 'g', 'r', 'k', 'o'], CORES5 = ['w', 'u', 'g', 'r', 'k'];
-  const CW = 1, CH = 1.4, CT = .02, PW = 1.06, PT = .05, FR = .34, FH = .078, ZS = .85, ZF = .78, ZP = .62;
+  const CW = 1, CH = 1.4, CT = .02, PW = 1.06, PT = .05, FR = .34, FH = .078, ZS = .98, ZF = .86, ZP = .68;
   // lugares em volta da mesa: S = quem olha (você); a = giro da área do jogador
   // o meio da mesa: deitado (fichas à esquerda, patronos à direita) ou em pé (patronos em cima, fichas embaixo)
   const MEIO = { deitado: [-4.5, 4.3, -3.0, 3.0], empe: [-3.2, 3.2, -4.05, 4.05] };
   const meio = () => MEIO[retrato ? 'empe' : 'deitado'];
-  function lugar(nome) {
-    const m = meio(), f = 1.95;
-    return { S: { x: 0, z: m[3] + f, a: 0 }, N: { x: 0, z: m[2] - f, a: Math.PI }, W: { x: m[0] - f, z: 0, a: -Math.PI / 2 }, E: { x: m[1] + f, z: 0, a: Math.PI / 2 } }[nome];
+  // todos veem a mesa do mesmo jeito (cartas de pé para quem olha): você embaixo,
+  // adversários em tamanho menor nas laterais (deitado) ou numa fileira em cima (em pé)
+  const E_LADO = .56;
+  function montarLugares(n) {
+    const m = meio(), cx = (ZONA[0] + ZONA[1]) / 2, cz = (ZONA[2] + ZONA[3]) / 2;
+    const L = [{ x: 0, z: m[3] + .05 - ZONA[2], a: 0, e: 1 }];
+    const dir = e => ({ x: m[1] + .45 - ZONA[0] * e, z: -cz * e, a: 0, e });
+    const esq = e => ({ x: m[0] - .45 - ZONA[1] * e, z: -cz * e, a: 0, e });
+    const cima = (e, x = 0) => ({ x: x - cx * e, z: m[2] - .35 - ZONA[3] * e, a: 0, e });
+    if (retrato) {
+      const k = n - 1, e = Math.min(.6, (m[1] - m[0] + 1.6) / (k * (ZONA[1] - ZONA[0] + .3))), w = (ZONA[1] - ZONA[0] + .3) * e;
+      for (let j = 0; j < k; j++) L.push(cima(e, (j - (k - 1) / 2) * w));
+    } else if (n === 2) L.push(dir(.68));
+    else if (n === 3) L.push(esq(.6), dir(.6));
+    else L.push(esq(E_LADO), cima(E_LADO), dir(E_LADO));
+    return L;
   }
-  const ORDEM_LUG = { 2: ['S', 'N'], 3: ['S', 'W', 'E'], 4: ['S', 'W', 'N', 'E'] };
+  const esc = i => lugares[i] ? lugares[i].e : 1;
   let R3, cena, cam, dom, G = {}, mats = {}, W = 1, H = 1, retrato = false, tapete, filete, marcador, luzMarc, zonaVis;
   const raio = new T.Raycaster(), rato = new T.Vector2(-9, -9);
   let jogoId = null, nPat = 0, tweens = [], ativo = false, descartar = false, sobre = null, sel = [], pode = new Set(), estado = null, ant = null;
@@ -59,20 +72,20 @@ const Mesa = (() => {
   const topoMonte = nv => pMonte(nv).add(V(0, alturaMonte(st.montes[nv] ? st.montes[nv].userData.n : 0) + CT / 2, 0));
   function casaBanco(c, i, f) { return pBanco(ORD.indexOf(c)).add(V(f.userData.jx, FH / 2 + i * FH * 1.03, f.userData.jz)); }
   // área do jogador: coordenadas locais (x para a direita dele, z na direção dele) viram coordenadas da mesa
-  function mundo(i, lx, lz, y = 0) { const L = lugares[i], c = Math.cos(L.a), s = Math.sin(L.a); return V(L.x + lx * c + lz * s, y, L.z - lx * s + lz * c); }
-  function local(i, p) { const L = lugares[i], c = Math.cos(L.a), s = Math.sin(L.a), dx = p.x - L.x, dz = p.z - L.z; return [dx * c - dz * s, dx * s + dz * c]; }
+  function mundo(i, lx, lz, y = 0) { const L = lugares[i], c = Math.cos(L.a), s = Math.sin(L.a); lx *= L.e; lz *= L.e; return V(L.x + lx * c + lz * s, y * L.e, L.z - lx * s + lz * c); }
+  function local(i, p) { const L = lugares[i], c = Math.cos(L.a), s = Math.sin(L.a), dx = (p.x - L.x) / L.e, dz = (p.z - L.z) / L.e; return [dx * c - dz * s, dx * s + dz * c]; }
   // área do jogador: uma coluna de cartas por cor e, embaixo de cada coluna, as fichas da mesma cor (ouro por último)
-  const ZONA = [-4.1, 4.25, -1.8, 1.15];
-  const colX = ci => -2.55 + ci * 1.05;
-  const zCol = (i, ci, k) => mundo(i, colX(ci), -1.15 + k * .24, CT * ZS / 2 + k * .004);
-  const zFicha = (i, ci, k) => mundo(i, colX(ci), .72, FH * ZF / 2 + k * FH * ZF * 1.03);
-  const zNum = (i, ci) => mundo(i, colX(ci) + .38, 1.06, .004);
-  const zRes = (i, k) => mundo(i, -3.7 + k * .2, -.85 + k * .12, CT * ZS / 2 + k * .006);
-  const zPat = (i, k) => mundo(i, 3.75, -1.2 + k * .48, PT * ZP / 2 + k * .01);
-  const zMarc = i => mundo(i, -3.7, .7, 0);
-  const zPlaca = i => mundo(i, 0, 1.4, 0);
+  const ZONA = [-4.5, 4.65, -1.95, 1.05];
+  const colX = ci => -2.8 + ci * 1.13;
+  const zCol = (i, ci, k) => mundo(i, colX(ci), -1.25 + k * .26, CT * ZS / 2 + k * .004);
+  const zFicha = (i, ci, k) => mundo(i, colX(ci), .62, FH * ZF / 2 + k * FH * ZF * 1.03);
+  const zNum = (i, ci) => mundo(i, colX(ci) + .42, .97, .004);
+  const zRes = (i, k) => mundo(i, -4.05 + k * .2, -.95 + k * .12, CT * ZS / 2 + k * .006);
+  const zPat = (i, k) => mundo(i, 4.15, -1.3 + k * .5, PT * ZP / 2 + k * .01);
+  const zMarc = i => mundo(i, -4.05, .55, 0);
+  const zPlaca = i => i === eu ? mundo(i, 0, 1.2, 0) : mundo(i, (ZONA[0] + ZONA[1]) / 2, ZONA[2] - 1.1, 0);
   // fichas escolhidas (antes de confirmar) flutuam em cima do lugar delas na sua área
-  const zEscolha = (i, c, n) => mundo(i, colX(ORD.indexOf(c)), .72, .8 + n * .14);
+  const zEscolha = (i, c, n) => mundo(i, colX(ORD.indexOf(c)), .62, .8 + n * .14);
 
   // ---------- animações ----------
   function tween(dur, atraso, passo, fim) { const t = { t0: performance.now() + atraso, dur, passo, fim, morto: false }; tweens.push(t); return t; }
@@ -177,7 +190,7 @@ const Mesa = (() => {
   // ---------- áreas dos jogadores ----------
   function novaZona(i) {
     const z = { cols: { w: [], u: [], g: [], r: [], k: [] }, fichas: {}, nums: {}, res: [], pats: [] };
-    ORD.forEach((c, ci) => { z.fichas[c] = []; const n = plano(.22, .22, null); n.position.copy(zNum(i, ci)); n.material.opacity = 0; n.userData.op = 0; numero(n, 0); z.nums[c] = n; });
+    ORD.forEach((c, ci) => { z.fichas[c] = []; const n = plano(.22, .22, null); n.position.copy(zNum(i, ci)); n.material.opacity = 0; n.userData.op = 0; numero(n, 0); n.scale.setScalar(esc(i)); z.nums[c] = n; });
     return z;
   }
   function limparZonas() {
@@ -196,12 +209,12 @@ const Mesa = (() => {
   function arrumarZona(i, anim) {
     const z = st.zonas[i]; if (!z) return;
     if (anim) {
-      z.res.forEach((r, k) => { if (r.g.userData.tw) return; const ps = poseRes(i, k, r.id); mover(r.g, ps.p, { rotY: ps.ry, escala: ZS, dur: 400 }); });
+      z.res.forEach((r, k) => { if (r.g.userData.tw) return; const ps = poseRes(i, k, r.id); mover(r.g, ps.p, { rotY: ps.ry, escala: ZS * esc(i), dur: 400 }); });
       return;
     }
-    CORES5.forEach(c => z.cols[c].forEach((g, k) => { const ps = poseCol(i, c, k, g); if (anim) mover(g, ps.p, { rotY: ps.ry, escala: ZS, dur: 400 }); else { g.position.copy(ps.p); g.rotation.y = ps.ry; g.scale.setScalar(ZS); } }));
-    z.res.forEach((r, k) => { const ps = poseRes(i, k, r.id); if (anim) mover(r.g, ps.p, { rotY: ps.ry, escala: ZS, dur: 400 }); else { r.g.position.copy(ps.p); r.g.rotation.y = ps.ry; r.g.scale.setScalar(ZS); } });
-    z.pats.forEach((g, k) => { const p = zPat(i, k); if (anim) mover(g, p, { rotY: lugares[i].a, escala: ZP, dur: 400 }); else { g.position.copy(p); g.rotation.y = lugares[i].a; g.scale.setScalar(ZP); } });
+    CORES5.forEach(c => z.cols[c].forEach((g, k) => { const ps = poseCol(i, c, k, g); if (anim) mover(g, ps.p, { rotY: ps.ry, escala: ZS * esc(i), dur: 400 }); else { g.position.copy(ps.p); g.rotation.y = ps.ry; g.scale.setScalar(ZS * esc(i)); } }));
+    z.res.forEach((r, k) => { const ps = poseRes(i, k, r.id); if (anim) mover(r.g, ps.p, { rotY: ps.ry, escala: ZS * esc(i), dur: 400 }); else { r.g.position.copy(ps.p); r.g.rotation.y = ps.ry; r.g.scale.setScalar(ZS * esc(i)); } });
+    z.pats.forEach((g, k) => { const p = zPat(i, k); if (anim) mover(g, p, { rotY: lugares[i].a, escala: ZP * esc(i), dur: 400 }); else { g.position.copy(p); g.rotation.y = lugares[i].a; g.scale.setScalar(ZP * esc(i)); } });
   }
 
   // ---------- montagem ----------
@@ -253,7 +266,7 @@ const Mesa = (() => {
     limparTudo();
     nPat = E.patronos.length;
     const n = E.jog.length, novo = E.jog.every(p => !p.cartas && !p.reservas.length && !Object.values(p.fichas).some(Boolean));
-    lugares = n >= 2 ? E.jog.map((_, i) => lugar(ORDEM_LUG[n][(i - eu + n) % n])) : [];
+    const ls = n >= 2 ? montarLugares(n) : []; lugares = n >= 2 ? E.jog.map((_, i) => ls[(i - eu + n) % n]) : [];
     calcularCaixa(); reposicionar(); posicoesFixas(); ajustar();
     let d = 300;
     E.decks.forEach((dk, nv) => { st.montes[nv].userData.alvoN = dk.length; defineMonte(nv, dk.length + (novo ? 0 : 0), !novo); if (novo && n) embaralhar(nv, 200 + nv * 120); });
@@ -271,7 +284,7 @@ const Mesa = (() => {
       (p.compradas || []).forEach(c => { const g = novaCarta(c, false, true); z.cols[c.cor].push(g); opac(g, 0); tween(400, 300, k => opac(g, k)); });
       if (i !== mao) p.reservas.forEach(c => { const g = novaCarta(c, !!c.oculta, true); if (c.oculta) g.rotation.z = Math.PI; z.res.push({ g, id: c.id }); opac(g, 0); tween(400, 300, k => opac(g, k)); });
       p.patronos.forEach(pt => { const g = novoPatrono(pt); z.pats.push(g); opac(g, 0); tween(400, 300, k => opac(g, k)); });
-      ORD.forEach(c => { for (let k = 0; k < p.fichas[c]; k++) { const f = novaFicha(c); f.scale.setScalar(ZF); f.position.copy(poseFichaZ(i, c, k)); z.fichas[c].push(f); } });
+      ORD.forEach(c => { for (let k = 0; k < p.fichas[c]; k++) { const f = novaFicha(c); f.scale.setScalar(ZF * esc(i)); f.position.copy(poseFichaZ(i, c, k)); z.fichas[c].push(f); } });
       arrumarZona(i, false);
     });
     if (marcador) { marcador.visible = n >= 2; if (n >= 2) { marcador.position.copy(zMarc(E.vez)); } }
@@ -280,7 +293,7 @@ const Mesa = (() => {
   function levarCartaZona(g, i, c, atraso) {
     const z = st.zonas[i]; z.cols[c.cor].push(g); const k = z.cols[c.cor].length - 1, ps = poseCol(i, c.cor, k, g);
     g.userData.nv = null; g.rotation.x = 0; g.userData.m.position.y = 0; g.userData.m.rotation.x = 0;
-    mover(g, ps.p, { atraso, rotY: ps.ry, rotZ: 0, escala: ZS, arco: 1, dur: 680, quica: true, inicio: () => { opac(g, 1); Som.carta(); }, fim: () => cartaPequena(g) });
+    mover(g, ps.p, { atraso, rotY: ps.ry, rotZ: 0, escala: ZS * esc(i), arco: 1, dur: 680, quica: true, inicio: () => { opac(g, 1); Som.carta(); }, fim: () => cartaPequena(g) });
   }
   function difere(E) {
     const A = ant, n = E.jog.length, achados = new Set();
@@ -291,7 +304,7 @@ const Mesa = (() => {
       const i = E.jog.findIndex(q => q.patronos.some(x => Arte.chavePatrono(x) === ch)); if (i < 0) { sumir(p.g); return; }
       const z = st.zonas[i]; z.pats.push(p.g); const k = z.pats.length - 1;
       Som.patrono();
-      mover(p.g, V(0, 2.6, .5), { dur: 750, escala: 2.2, rotY: p.g.rotation.y + Math.PI * 2, arco: .4, fim: () => tween(700, 0, () => { }, () => mover(p.g, zPat(i, k), { dur: 750, escala: ZP, rotY: lugares[i].a, arco: .6, quica: true })) });
+      mover(p.g, V(0, 2.6, .5), { dur: 750, escala: 2.2, rotY: p.g.rotation.y + Math.PI * 2, arco: .4, fim: () => tween(700, 0, () => { }, () => mover(p.g, zPat(i, k), { dur: 750, escala: ZP * esc(i), rotY: lugares[i].a, arco: .6, quica: true })) });
     });
     // mercado: carta que saiu foi comprada ou reservada por alguém
     for (let nv = 0; nv < 3; nv++) {
@@ -303,7 +316,7 @@ const Mesa = (() => {
           const g = s.carta, id = g.userData.id; s.carta = null; achados.add(id);
           const i = E.jog.findIndex(q => (q.compradas || []).some(x => x.id === id)), r = E.jog.findIndex(q => q.reservas.some(x => x.id === id));
           if (i >= 0) levarCartaZona(g, i, (E.jog[i].compradas || []).find(x => x.id === id), 0);
-          else if (r >= 0 && r !== mao) { const z = st.zonas[r]; z.res.push({ g, id }); const ps = poseRes(r, z.res.length - 1, id); g.userData.nv = null; opac(g, 1); g.userData.m.position.y = 0; g.userData.m.rotation.x = 0; mover(g, ps.p, { rotY: ps.ry, escala: ZS, arco: 1, dur: 650, quica: true, inicio: () => Som.carta(), fim: () => cartaPequena(g) }); }
+          else if (r >= 0 && r !== mao) { const z = st.zonas[r]; z.res.push({ g, id }); const ps = poseRes(r, z.res.length - 1, id); g.userData.nv = null; opac(g, 1); g.userData.m.position.y = 0; g.userData.m.rotation.x = 0; mover(g, ps.p, { rotY: ps.ry, escala: ZS * esc(r), arco: 1, dur: 650, quica: true, inicio: () => Som.carta(), fim: () => cartaPequena(g) }); }
           else if (r >= 0) mover(g, pontoMao(), { escala: .9, arco: .3, dur: 550, some: true, inicio: () => Som.carta(), fim: () => descartar_(g) });
           else sumir(g);
         }
@@ -315,7 +328,7 @@ const Mesa = (() => {
         const r = E.jog.findIndex((q, qi) => q.reservas.some(x => x.oculta && x.nivel === nv + 1 && !A.jog[qi].res.includes(x.id)));
         const id = r >= 0 ? E.jog[r].reservas.find(x => x.oculta && x.nivel === nv + 1 && !A.jog[r].res.includes(x.id)).id : '?';
         const g = novaCarta({ id, nivel: nv + 1 }, true); g.position.copy(topoMonte(nv)); g.rotation.z = Math.PI; achados.add(id);
-        if (r >= 0 && r !== mao) { const z = st.zonas[r]; z.res.push({ g, id }); const ps = poseRes(r, z.res.length - 1, id); mover(g, ps.p, { atraso: k * 120, rotY: ps.ry, escala: ZS, arco: 1, dur: 650, quica: true, inicio: () => Som.carta() }); }
+        if (r >= 0 && r !== mao) { const z = st.zonas[r]; z.res.push({ g, id }); const ps = poseRes(r, z.res.length - 1, id); mover(g, ps.p, { atraso: k * 120, rotY: ps.ry, escala: ZS * esc(r), arco: 1, dur: 650, quica: true, inicio: () => Som.carta() }); }
         else mover(g, pontoMao(), { atraso: k * 120, escala: .9, arco: .3, dur: 550, some: true, inicio: () => Som.carta(), fim: () => descartar_(g) });
       }
       if (nn !== st.montes[nv].userData.n) defineMonte(nv, nn, true);
@@ -346,7 +359,7 @@ const Mesa = (() => {
         const f = pf.pop() || novaFicha(c); pd.push(f); const pos = pd.length - 1;
         const alvo = de === 'b' ? casaBanco(c, pos, f) : poseFichaZ(de, c, pos);
         f.userData.lev = 0;
-        mover(f, alvo, { atraso: k++ * 90, escala: de === 'b' ? 1 : ZF, arco: 1.1, dur: 620, quica: true, fim: () => Som.ficha() });
+        mover(f, alvo, { atraso: k++ * 90, escala: de === 'b' ? 1 : ZF * esc(de), arco: 1.1, dur: 620, quica: true, fim: () => Som.ficha() });
         if (--fontes[0][1] === 0) fontes.shift(); if (--destinos[0][1] === 0) destinos.shift();
       }
       numero(st.numF[c], E.banco[c]);
@@ -382,13 +395,6 @@ const Mesa = (() => {
     });
     caixaMesa = b;
   }
-  // enquadra o centro da mesa e a sua área; as dos adversários podem passar da borda (têm plaquinha)
-  function foco() {
-    if (!lugares[eu]) return caixaMesa;
-    let b = meio().slice();
-    for (const lx of [ZONA[0], ZONA[1]]) for (const lz of [ZONA[2], ZONA[3] + .1]) { const p = mundo(eu, lx, lz); b = [Math.min(b[0], p.x), Math.max(b[1], p.x), Math.min(b[2], p.z), Math.max(b[3], p.z)]; }
-    return b;
-  }
   function areaLivre() {
     const tp = document.getElementById('topo'), topo = tp ? tp.getBoundingClientRect() : { bottom: 0 }, baixo = retrato ? 158 : 40;
     const y = topo.bottom + (retrato ? 100 : 0);
@@ -404,7 +410,7 @@ const Mesa = (() => {
       if (mudou && estado) { const E = estado; jogoId = null; atualizar(E, { sel, ativo, descartar, pode, eu, mao }); return; }
       calcularCaixa(); reposicionar(); posicoesFixas();
     }
-    const [x0, x1, z0, z1] = foco().map((v, i) => v + (i % 2 ? .15 : -.15)), centro = V((x0 + x1) / 2, 0, (z0 + z1) / 2), p = V();
+    const [x0, x1, z0, z1] = caixaMesa.map((v, i) => v + (i % 2 ? .15 : -.15)), centro = V((x0 + x1) / 2, 0, (z0 + z1) / 2), p = V();
     const pitch = retrato ? 1.12 : 1.02, dir = V(0, Math.sin(pitch), Math.cos(pitch)), L = areaLivre();
     const cx = L.x + L.w / 2, cy = L.y + L.h / 2; let dx = W / 2 - cx, dy = H / 2 - cy;
     const testa = d => {
@@ -623,20 +629,20 @@ const Mesa = (() => {
         f.position.lerp(casa, .2);
       });
     }
-    if (descartar && estado && st.zonas[estado.vez]) ORD.forEach(c => { const p = st.zonas[estado.vez].fichas[c], f = p[p.length - 1]; if (f && !f.userData.tw) f.position.y = FH * ZF / 2 + (p.length - 1) * FH * ZF * 1.03 + (sobre === f ? .1 : .05 + Math.sin(s * 4) * .03); });
+    if (descartar && estado && st.zonas[estado.vez]) ORD.forEach(c => { const p = st.zonas[estado.vez].fichas[c], f = p[p.length - 1]; if (f && !f.userData.tw) f.position.y = esc(estado.vez) * (FH * ZF / 2 + (p.length - 1) * FH * ZF * 1.03) + (sobre === f ? .1 : .05 + Math.sin(s * 4) * .03); });
     st.zonas.forEach(z => z && ORD.forEach(c => { const n = z.nums[c]; n.userData.op += ((n.userData.alvo || 0) - n.userData.op) * .12; n.material.opacity = n.userData.op; }));
     // metalizado do nível III
     G.foil.forEach((t, i) => { const f = ((s / 7 + i * .33) % 1); t.offset.set(-1.4 + f * 4, -1.4 + f * 4); });
     if (marcador && !marcador.userData.tw) { marcador.children[2].rotation.y = s * 1.2; marcador.children[2].position.y = .42 + Math.sin(s * 2) * .04; }
-    if (zonaVis && estado && lugares[estado.vez]) { zonaVis.material.opacity += ((zonaVis.userData.alvo || 0) * (.7 + .3 * Math.sin(s * 5)) - zonaVis.material.opacity) * .2; const c = mundo(estado.vez, (ZONA[0] + ZONA[1]) / 2, (ZONA[2] + ZONA[3]) / 2, .006); zonaVis.position.copy(c); zonaVis.rotation.y = lugares[estado.vez].a; }
+    if (zonaVis && estado && lugares[estado.vez]) { zonaVis.material.opacity += ((zonaVis.userData.alvo || 0) * (.7 + .3 * Math.sin(s * 5)) - zonaVis.material.opacity) * .2; const c = mundo(estado.vez, (ZONA[0] + ZONA[1]) / 2, (ZONA[2] + ZONA[3]) / 2, .006); zonaVis.position.copy(c); zonaVis.rotation.y = lugares[estado.vez].a; zonaVis.scale.setScalar(esc(estado.vez)); }
     // plaquinhas com o nome dos adversários acompanham a área de cada um
     lugares.forEach((L, i) => {
       const el = document.getElementById('placa' + i); if (!el || i === eu) return;
       const p = zPlaca(i).project(cam), w2 = (el.offsetWidth || 150) / 2, h2 = (el.offsetHeight || 40) / 2;
       // presa às bordas da tela, sem cobrir o topo nem a sua placa
       let x = Math.min(W - w2 - 6, Math.max(w2 + 6, (p.x + 1) / 2 * W)), y = Math.min(H - h2 - 60, Math.max(52 + h2, (1 - p.y) / 2 * H));
-      // em pé: adversários numa fileira no alto, na ordem dos lugares
-      if (retrato) { const outros = lugares.map((_, k) => (k - eu + lugares.length) % lugares.length).filter(k => k), k = outros.indexOf((i - eu + lugares.length) % lugares.length); x = W * (k + .5) / outros.length; y = 112; }
+      // em pé: plaquinhas numa fileira no alto, cada uma em cima da área do seu dono
+      if (retrato) y = 112;
       el.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-50%)`;
     });
     R3.render(cena, cam);

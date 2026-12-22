@@ -22,7 +22,8 @@ button.pri:hover:not(:disabled){background:linear-gradient(180deg,#ffd96a,#e3ae2
 #topo button{padding:6px 12px;font-size:13px}
 /* plaquinhas dos jogadores: a sua fica no canto; as dos outros acompanham a área deles na mesa */
 #placas{position:fixed;inset:0;pointer-events:none;z-index:2}
-.placa{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;background:var(--vidro);backdrop-filter:blur(8px);border:1px solid var(--borda);border-radius:30px;padding:4px 12px 4px 4px;white-space:nowrap;transition:border-color .35s,box-shadow .35s,opacity .3s;animation:surge .4s}
+.placa{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;background:var(--vidro);backdrop-filter:blur(8px);border:1px solid var(--borda);border-radius:30px;padding:4px 12px 4px 4px;white-space:nowrap;transition:border-color .35s,box-shadow .35s,opacity .3s;animation:placaSurge .4s}
+@keyframes placaSurge{from{opacity:0}to{opacity:1}}
 .placa.minha{left:12px;top:auto;bottom:12px;transform:none!important}
 .placa.vez{border-color:var(--ouro);box-shadow:0 0 16px rgba(232,185,58,.5)}
 .av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 16px Georgia,serif;color:#1a1020;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
@@ -132,7 +133,7 @@ select,input{font:inherit;background:#2c2438;color:var(--txt);border:1px solid v
 <script src="lib/three.min.js?v=8"></script>
 <script src="sons.js?v=8"></script>
 <script src="arte.js?v=8"></script>
-<script src="mesa3d.js?v=12"></script>
+<script src="mesa3d.js?v=13"></script>
 <script src="jogo.js?v=8"></script>
 </body>
 </html>
