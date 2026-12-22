@@ -1,13 +1,13 @@
 // Mesa 3D do Quilate (three.js): mostra o estado do jogo como peças físicas e anima o que muda
 const Mesa = (() => {
   const T = THREE, ORD = ['w', 'u', 'g', 'r', 'k', 'o'], CORES5 = ['w', 'u', 'g', 'r', 'k'];
-  const CW = 1, CH = 1.4, CT = .02, PW = 1.06, PT = .05, FR = .34, FH = .078, ZS = .66, ZF = .62, ZP = .55;
+  const CW = 1, CH = 1.4, CT = .02, PW = 1.06, PT = .05, FR = .34, FH = .078, ZS = .85, ZF = .78, ZP = .62;
   // lugares em volta da mesa: S = quem olha (você); a = giro da área do jogador
   // o meio da mesa: deitado (fichas à esquerda, patronos à direita) ou em pé (patronos em cima, fichas embaixo)
   const MEIO = { deitado: [-4.5, 4.3, -3.0, 3.0], empe: [-3.2, 3.2, -4.05, 4.05] };
   const meio = () => MEIO[retrato ? 'empe' : 'deitado'];
   function lugar(nome) {
-    const m = meio(), f = 2.22;
+    const m = meio(), f = 1.95;
     return { S: { x: 0, z: m[3] + f, a: 0 }, N: { x: 0, z: m[2] - f, a: Math.PI }, W: { x: m[0] - f, z: 0, a: -Math.PI / 2 }, E: { x: m[1] + f, z: 0, a: Math.PI / 2 } }[nome];
   }
   const ORDEM_LUG = { 2: ['S', 'N'], 3: ['S', 'W', 'E'], 4: ['S', 'W', 'N', 'E'] };
@@ -61,14 +61,18 @@ const Mesa = (() => {
   // área do jogador: coordenadas locais (x para a direita dele, z na direção dele) viram coordenadas da mesa
   function mundo(i, lx, lz, y = 0) { const L = lugares[i], c = Math.cos(L.a), s = Math.sin(L.a); return V(L.x + lx * c + lz * s, y, L.z - lx * s + lz * c); }
   function local(i, p) { const L = lugares[i], c = Math.cos(L.a), s = Math.sin(L.a), dx = p.x - L.x, dz = p.z - L.z; return [dx * c - dz * s, dx * s + dz * c]; }
-  const ZONA = [-3.45, 3.65, -2.15, 1.35];
-  const zCol = (i, ci, k) => mundo(i, -1.9 + ci * .82, -.95 + k * .2, CT * ZS / 2 + k * .004);
-  const zFicha = (i, ci, k) => mundo(i, 2.3 + (ci % 3) * .52, -.6 + Math.floor(ci / 3) * .62, FH * ZF / 2 + k * FH * ZF * 1.03);
-  const zNum = (i, ci) => mundo(i, 2.3 + (ci % 3) * .52, -.6 + Math.floor(ci / 3) * .62 + .34, .004);
-  const zRes = (i, k) => mundo(i, -3.05 + k * .18, -.35 + k * .1, CT * ZS / 2 + k * .006);
-  const zPat = (i, k) => mundo(i, -1.9 + k * .66, -1.85, PT * ZP / 2);
-  const zMarc = i => mundo(i, -3.05, .95, 0);
-  const zPlaca = i => mundo(i, 0, 1.75, 0);
+  // área do jogador: uma coluna de cartas por cor e, embaixo de cada coluna, as fichas da mesma cor (ouro por último)
+  const ZONA = [-4.1, 4.25, -1.8, 1.15];
+  const colX = ci => -2.55 + ci * 1.05;
+  const zCol = (i, ci, k) => mundo(i, colX(ci), -1.15 + k * .24, CT * ZS / 2 + k * .004);
+  const zFicha = (i, ci, k) => mundo(i, colX(ci), .72, FH * ZF / 2 + k * FH * ZF * 1.03);
+  const zNum = (i, ci) => mundo(i, colX(ci) + .38, 1.06, .004);
+  const zRes = (i, k) => mundo(i, -3.7 + k * .2, -.85 + k * .12, CT * ZS / 2 + k * .006);
+  const zPat = (i, k) => mundo(i, 3.75, -1.2 + k * .48, PT * ZP / 2 + k * .01);
+  const zMarc = i => mundo(i, -3.7, .7, 0);
+  const zPlaca = i => mundo(i, 0, 1.4, 0);
+  // fichas escolhidas (antes de confirmar) flutuam em cima do lugar delas na sua área
+  const zEscolha = (i, c, n) => mundo(i, colX(ORD.indexOf(c)), .72, .8 + n * .14);
 
   // ---------- animações ----------
   function tween(dur, atraso, passo, fim) { const t = { t0: performance.now() + atraso, dur, passo, fim, morto: false }; tweens.push(t); return t; }
@@ -386,7 +390,7 @@ const Mesa = (() => {
     return b;
   }
   function areaLivre() {
-    const tp = document.getElementById('topo'), topo = tp ? tp.getBoundingClientRect() : { bottom: 0 }, baixo = retrato ? 120 : 44;
+    const tp = document.getElementById('topo'), topo = tp ? tp.getBoundingClientRect() : { bottom: 0 }, baixo = retrato ? 158 : 40;
     const y = topo.bottom + (retrato ? 100 : 0);
     return { x: 0, y, w: W, h: H - baixo - y };
   }
@@ -609,7 +613,7 @@ const Mesa = (() => {
     }));
     // fichas escolhidas flutuam acima da pilha; no descarte, as suas fichas pulam para chamar o clique
     // fichas escolhidas (ainda não confirmadas) vão para um cantinho da sua área, flutuando
-    const bandeja = estado && lugares[estado.vez] ? sel.map((c, k) => [c, mundo(estado.vez, 2.25 + k * .62, -.3, .8)]) : [];
+    const bandeja = estado && lugares[estado.vez] ? sel.map((c, k) => [c, zEscolha(estado.vez, c, sel.slice(0, k).filter(x => x === c).length)]) : [];
     for (const c of ORD) {
       const p = st.pilhas[c], meus = bandeja.filter(b => b[0] === c);
       p.forEach((f, i) => {
