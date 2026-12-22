@@ -2,425 +2,97 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Quilate</title>
 <style>
-:root{--bg:#141019;--mesa:#1f1a28;--borda:#3a3148;--txt:#eee6f5;--sub:#a99bb8;--ouro:#e8b93a;
---w:#f4f1ea;--u:#2f6fd6;--g:#1f9e5a;--r:#d23a3a;--k:#3b3340;--o:#e8b93a}
+:root{--borda:#4a3d5e;--txt:#f1e9f7;--sub:#b3a5c2;--ouro:#e8b93a;--vidro:rgba(24,17,34,.8)}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(circle at 50% 0,#2a2036,var(--bg));color:var(--txt);font-family:Segoe UI,system-ui,sans-serif;min-height:100vh}
-h1{margin:0;font-size:22px;letter-spacing:2px}
-button{font:inherit;cursor:pointer;border:1px solid var(--borda);background:#2c2438;color:var(--txt);border-radius:8px;padding:8px 14px;transition:.15s}
-button:hover:not(:disabled){background:#3a2f4a}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0810;color:var(--txt);font-family:"Segoe UI",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#vinheta{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 42% 52%,transparent 52%,rgba(0,0,0,.62) 100%)}
+button{font:inherit;cursor:pointer;border:1px solid var(--borda);background:rgba(52,41,68,.92);color:var(--txt);border-radius:9px;padding:8px 15px;transition:background .15s,opacity .2s,transform .1s}
+button:hover:not(:disabled){background:#4a3b60}
+button:active:not(:disabled){transform:scale(.97)}
 button:disabled{opacity:.35;cursor:default}
-button.pri{background:var(--ouro);color:#2a1d00;border-color:#b58a1c;font-weight:600}
-#topo{display:flex;align-items:center;gap:16px;padding:10px 18px;border-bottom:1px solid var(--borda)}
-#msg{flex:1;color:var(--sub);font-size:14px}
-#jogo{display:grid;grid-template-columns:1fr 330px;gap:16px;padding:16px;max-width:1300px;margin:auto}
-#mesa{display:flex;flex-direction:column;gap:12px}
-.linha{display:flex;gap:10px;align-items:stretch}
-.patronos{display:flex;gap:10px;margin-bottom:4px}
-.patrono{width:92px;height:92px;border-radius:10px;background:linear-gradient(145deg,#4a3a5e,#2a2036);border:1px solid #6a5584;padding:6px;display:flex;flex-direction:column;justify-content:space-between;animation:surge .4s}
-.patrono .pt{font-size:22px;font-weight:700;color:var(--ouro)}
-.carta{width:108px;height:150px;border-radius:10px;border:2px solid var(--borda);background:var(--mesa);position:relative;padding:6px;cursor:pointer;transition:transform .15s,box-shadow .15s;animation:surge .45s}
-.carta:hover{transform:translateY(-3px);box-shadow:0 6px 16px #0008}
-.carta .pt{font-size:26px;font-weight:700}
-.carta .bon{position:absolute;top:6px;right:6px;width:30px;height:30px}
-.carta .custo{position:absolute;left:6px;bottom:6px;display:flex;flex-direction:column-reverse;gap:3px}
-.carta.pode{border-color:var(--ouro);box-shadow:0 0 10px #e8b93a66}
-.monte{width:84px;height:150px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;border:2px solid var(--borda);font-weight:700;color:#fff}
-.monte.n1{background:linear-gradient(160deg,#2f7a4a,#173d26)}.monte.n2{background:linear-gradient(160deg,#a6812a,#4d3a10)}.monte.n3{background:linear-gradient(160deg,#3d5ab3,#1b2650)}
-.monte small{font-weight:400;opacity:.8}
-.vazio{width:108px;height:150px;border-radius:10px;border:2px dashed var(--borda);opacity:.4}
-.custo span,.req span{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font-size:13px;font-weight:700;border:1px solid #0006}
-.req{display:flex;flex-direction:column;gap:2px}
-.req span{border-radius:4px;width:20px;height:18px}
-#banco{display:flex;gap:12px;align-items:center;margin-top:6px;flex-wrap:wrap}
-.ficha{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;cursor:pointer;position:relative;border:3px solid #0005;box-shadow:inset 0 -4px 0 #0004,0 3px 8px #0006;transition:transform .12s}
-.ficha:hover{transform:scale(1.07)}
-.ficha .sel{position:absolute;top:-6px;right:-6px;background:var(--ouro);color:#000;border-radius:10px;font-size:12px;padding:1px 6px;animation:surge .2s}
-#acoesBanco{display:flex;gap:8px}
-#lado{display:flex;flex-direction:column;gap:10px}
-.jog{background:var(--mesa);border:1px solid var(--borda);border-radius:12px;padding:10px;transition:border-color .3s,box-shadow .3s}
-.jog.vez{border-color:var(--ouro);box-shadow:0 0 14px #e8b93a44}
-.jog .cab{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
-.jog .pts{font-size:22px;font-weight:700;color:var(--ouro)}
-.rec{display:flex;gap:5px;flex-wrap:wrap}
-.rec .c{display:flex;flex-direction:column;align-items:center;font-size:12px;gap:2px}
-.mini{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:1px solid #0006}
-.mini.b{border-radius:5px}
-.mini.clic{cursor:pointer;outline:2px solid var(--ouro)}
-.reservas{display:flex;gap:6px;margin-top:6px}
-.reservas .carta{transform:scale(.62);transform-origin:top left;margin-right:-40px;margin-bottom:-56px}
-.reservas .carta.oculta{background:#2a2235;color:var(--sub)}
-#fundo{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s;z-index:9}
+button.pri{background:linear-gradient(180deg,#f3cb58,#d9a427);color:#2a1d00;border-color:#b58a1c;font-weight:600}
+button.pri:hover:not(:disabled){background:linear-gradient(180deg,#ffd96a,#e3ae2f)}
+#topo{position:fixed;top:0;left:0;right:0;height:50px;display:flex;align-items:center;gap:14px;padding:0 16px;background:linear-gradient(180deg,rgba(11,8,16,.92),rgba(11,8,16,0));z-index:2}
+#topo h1{margin:0;font:700 21px Georgia,serif;letter-spacing:5px;background:linear-gradient(180deg,#ffe9a0,#d39a1e);-webkit-background-clip:text;background-clip:text;color:transparent}
+#msg{flex:1;color:var(--sub);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#topo button{padding:6px 12px;font-size:13px}
+#lado{position:fixed;top:56px;right:10px;bottom:10px;width:330px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;z-index:2;pointer-events:none;scrollbar-width:thin}
+.jog{pointer-events:auto;background:var(--vidro);backdrop-filter:blur(9px);border:1px solid var(--borda);border-radius:13px;padding:9px 11px;transition:border-color .35s,box-shadow .35s;animation:surge .4s}
+.jog.vez{border-color:var(--ouro);box-shadow:0 0 18px rgba(232,185,58,.35)}
+.cab{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.cab b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cab small{color:var(--sub);font-weight:400}
+.nc{color:var(--sub);font-size:12px}
+.pts{font:700 24px Georgia,serif;color:var(--ouro);min-width:28px;text-align:right}
+.rec{display:flex;gap:6px;align-items:flex-end}
+.col{display:flex;flex-direction:column;gap:4px;align-items:center}
+.bn,.fx{width:38px;height:38px;background-size:contain;background-repeat:no-repeat;background-position:center;position:relative;transition:opacity .3s,filter .3s}
+.fx{width:34px;height:34px;border-radius:50%}
+.bn.nada{visibility:hidden}
+.zero{opacity:.22;filter:grayscale(.7)}
+.bn i,.fx i{position:absolute;right:-4px;bottom:-4px;min-width:18px;height:18px;border-radius:9px;background:#120c1b;border:1px solid var(--borda);font:700 12px/16px "Segoe UI",sans-serif;text-align:center;color:#fff;padding:0 3px}
+.zero i{visibility:hidden}
+.fx.clic{cursor:pointer;box-shadow:0 0 0 2px var(--ouro),0 0 12px rgba(232,185,58,.7)}
+.tot{margin-left:auto;font:700 17px Georgia,serif;color:var(--txt)}
+.tot small{font-size:11px;color:var(--sub)}
+.res{display:flex;gap:6px;margin-top:9px;align-items:center;flex-wrap:wrap}
+.mini{height:74px;border-radius:6px;box-shadow:0 2px 6px rgba(0,0,0,.6);animation:surge .4s}
+.mini.pat{height:44px;border-radius:5px}
+.mini.clic{cursor:pointer;transition:transform .15s}
+.mini.clic:hover{transform:translateY(-3px)}
+.mini.pode{box-shadow:0 0 0 2px var(--ouro),0 0 12px rgba(232,185,58,.7)}
+#acoes{position:fixed;left:0;right:350px;bottom:14px;display:flex;justify-content:center;align-items:center;gap:9px;z-index:2;pointer-events:none;min-height:42px}
+#acoes>*{pointer-events:auto;animation:surge .25s}
+.dica{background:var(--vidro);backdrop-filter:blur(8px);border:1px solid var(--borda);border-radius:20px;padding:7px 15px;font-size:14px;color:var(--sub);display:flex;gap:4px;align-items:center}
+.dica img{width:28px;height:28px}
+.dica.aviso{color:var(--ouro);border-color:var(--ouro)}
+#fundo{position:fixed;inset:0;background:rgba(6,4,10,.58);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .28s;z-index:9;padding:12px}
 #fundo.on{opacity:1;pointer-events:auto}
-#caixa{background:#221b2d;border:1px solid var(--borda);border-radius:14px;padding:20px;min-width:300px;max-width:560px;text-align:center}
-#caixa .op{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
-label{display:block;margin:6px 0}
-select,input{font:inherit;background:#2c2438;color:var(--txt);border:1px solid var(--borda);border-radius:6px;padding:4px 8px}
-@keyframes surge{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+#caixa{background:rgba(30,22,42,.94);backdrop-filter:blur(12px);border:1px solid var(--borda);border-radius:16px;padding:20px 22px;min-width:290px;max-width:560px;max-height:96vh;overflow:auto;text-align:center;box-shadow:0 18px 60px rgba(0,0,0,.6);transform:scale(.96);transition:transform .28s}
+#fundo.on #caixa{transform:none}
+#caixa h2,#caixa h3{margin:4px 0 10px;font-family:Georgia,serif}
+.logo{font-size:34px!important;letter-spacing:9px;background:linear-gradient(180deg,#ffe9a0,#d39a1e);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--sub);font-size:14px;margin:6px 0 12px}
+.op{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.imgCarta{width:min(250px,60vw);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.7);display:block;margin:0 auto}
+.imgPat{width:130px;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.6)}
+.imgPat.clic{cursor:pointer;transition:transform .15s}
+.imgPat.clic:hover{transform:scale(1.05)}
+.falta{color:var(--sub);font-size:14px;margin:10px 0 0}
+.falta img{width:20px;height:20px;vertical-align:-4px}
+.placar{display:flex;gap:12px;justify-content:space-between;padding:5px 8px;border-bottom:1px solid rgba(255,255,255,.07)}
+.placar b{color:var(--ouro)}.placar small{color:var(--sub)}
+.erro{color:#ff8a8a;min-height:1em}
+label{display:block;margin:7px 0}
+select,input{font:inherit;background:#2c2438;color:var(--txt);border:1px solid var(--borda);border-radius:7px;padding:5px 8px}
 #regras{text-align:left;font-size:14px;line-height:1.5;max-height:60vh;overflow:auto}
-@media(max-width:900px){#jogo{grid-template-columns:1fr}.carta{width:84px;height:120px}.carta .pt{font-size:20px}.vazio{width:84px;height:120px}.monte{width:64px;height:120px}}
+@keyframes surge{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* celular / tela em pé: painéis embaixo, em faixa que rola para o lado */
+@media (max-width:760px),(max-aspect-ratio:1/1){
+  #lado{top:auto;left:0;right:0;bottom:0;width:auto;height:172px;flex-direction:row;padding:6px;overflow-x:auto;overflow-y:hidden}
+  .jog{min-width:322px;height:100%}
+  .mini{height:46px}.mini.pat{height:32px}
+  #acoes{right:0;bottom:176px}
+  #msg{font-size:12px}
+  #topo h1{font-size:17px;letter-spacing:3px}
+}
 </style>
 </head>
 <body>
-<div id="topo"><h1>◆ QUILATE</h1><div id="msg"></div><button onclick="mostrarRegras()">Regras</button><button onclick="ON?sairOnline():telaInicio()">Novo jogo</button></div>
-<div id="jogo">
-  <div id="mesa">
-    <div class="patronos" id="patronos"></div>
-    <div id="niveis"></div>
-    <div id="banco"></div>
-  </div>
-  <div id="lado"></div>
-</div>
+<canvas id="gl"></canvas>
+<div id="vinheta"></div>
+<div id="topo"><h1>QUILATE</h1><div id="msg"></div><button id="bSom" onclick="alternarSom()">Som</button><button onclick="mostrarRegras()">Regras</button><button onclick="ON?sairOnline():telaInicio()">Novo jogo</button></div>
+<div id="lado"></div>
+<div id="acoes"></div>
 <div id="fundo"><div id="caixa"></div></div>
-<script>
-// Cores: w Diamante, u Safira, g Esmeralda, r Rubi, k Ônix, o Ouro (coringa)
-const CORES=['w','u','g','r','k'];
-const NOME={w:'Diamante',u:'Safira',g:'Esmeralda',r:'Rubi',k:'Ônix',o:'Ouro'};
-const TXT={w:'#333',u:'#fff',g:'#fff',r:'#fff',k:'#fff',o:'#2a1d00'};
-const css=c=>`background:var(--${c});color:${TXT[c]}`;
-
-// Gera os baralhos: mesma estrutura do original (40/30/20), custos montados por padrão relativo à cor
-function gerarCartas(){
-  const n1=[[0,{1:1,2:1,3:1,4:1}],[0,{1:1,2:2,3:1,4:1}],[0,{1:2,2:2,4:1}],[0,{0:1,1:3,3:1}],[0,{2:2,4:1}],[0,{1:2,4:2}],[0,{4:3}],[1,{3:4}]];
-  const n2=[[1,{1:2,2:2,3:3}],[1,{0:2,1:3,3:3}],[2,{1:1,2:4,3:2}],[2,{2:5}],[2,{0:3,3:5}],[3,{0:6}]];
-  const n3=[[3,{1:3,2:3,3:5,4:3}],[4,{4:7}],[4,{0:3,3:3,4:6}],[5,{0:3,4:7}]];
-  const out=[[],[],[]];
-  [n1,n2,n3].forEach((pad,nv)=>CORES.forEach((cor,i)=>pad.forEach(([pt,rel])=>{
-    const custo={};for(const k in rel)custo[CORES[(i+ +k)%5]]=rel[k];
-    out[nv].push({id:`${nv}${cor}${out[nv].length}`,nivel:nv+1,cor,pt,custo});
-  })));
-  return out;
-}
-function gerarPatronos(){
-  const p=[];
-  for(let i=0;i<5;i++)p.push({pt:3,req:{[CORES[i]]:4,[CORES[(i+1)%5]]:4}});
-  for(let i=0;i<5;i++)p.push({pt:3,req:{[CORES[i]]:3,[CORES[(i+2)%5]]:3,[CORES[(i+4)%5]]:3}});
-  return p;
-}
-const embaralhar=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-
-let E=null,sel=[],bloqueio=false;
-
-function novoJogo(config){
-  const n=config.length,qt={2:4,3:5,4:7}[n];
-  const decks=gerarCartas().map(embaralhar);
-  E={decks,mercado:decks.map(d=>d.splice(0,4)),banco:{w:qt,u:qt,g:qt,r:qt,k:qt,o:5},
-    patronos:embaralhar(gerarPatronos()).slice(0,n+1),
-    jog:config.map(c=>({nome:c.nome,bot:c.bot,uid:c.uid||null,fichas:{w:0,u:0,g:0,r:0,k:0,o:0},bonus:{w:0,u:0,g:0,r:0,k:0},cartas:0,reservas:[],patronos:[],pts:0})),
-    vez:0,fase:'acao',ultimaRodada:false,fim:false};
-  sel=[];fechar();desenhar();proximo();
-}
-
-const J=()=>E.jog[E.vez];
-const totalFichas=p=>Object.values(p.fichas).reduce((a,b)=>a+b,0);
-function faltaOuro(p,c){let f=0;for(const k of CORES)f+=Math.max(0,(c.custo[k]||0)-p.bonus[k]-p.fichas[k]);return f}
-const podeComprar=(p,c)=>faltaOuro(p,c)<=p.fichas.o;
-
-// --- Ações ---
-function validarSel(s){
-  if(s.length===0)return{ok:false};
-  const disp=CORES.filter(c=>E.banco[c]>0).length;
-  if(s.length===2&&s[0]===s[1])return{ok:E.banco[s[0]]>=4,fim:true};
-  if(new Set(s).size!==s.length)return{ok:false};
-  if(s.length===3)return{ok:true,fim:true};
-  return{ok:s.length===Math.min(3,disp),fim:false}; // menos de 3 só se não houver mais cores
-}
-function clicarFicha(c){
-  if(bloqueio||E.fase!=='acao'||J().bot||c==='o')return;
-  // segundo clique na mesma cor = 2 iguais (se tiver 4+); senão remove
-  if(sel.length===1&&sel[0]===c&&E.banco[c]>=4)sel.push(c);
-  else if(sel.includes(c))sel.splice(sel.indexOf(c),1);
-  else if(sel.length<3&&!(sel.length===2&&sel[0]===sel[1])&&E.banco[c]>0)sel.push(c);
-  desenhar();
-}
-function confirmarFichas(){
-  if(!validarSel(sel).ok)return;
-  pegar(sel);sel=[];
-}
-function pegar(s){const p=J();s.forEach(c=>{E.banco[c]--;p.fichas[c]++});anunciar(`${p.nome} pegou ${s.map(c=>NOME[c]).join(', ')}.`);aposAcao()}
-function pagar(p,c){
-  for(const k of CORES){
-    let dev=Math.max(0,(c.custo[k]||0)-p.bonus[k]);
-    const usa=Math.min(dev,p.fichas[k]);p.fichas[k]-=usa;E.banco[k]+=usa;dev-=usa;
-    p.fichas.o-=dev;E.banco.o+=dev;
-  }
-  p.bonus[c.cor]++;p.pts+=c.pt;p.cartas++;
-}
-function comprar(origem,i,j){
-  const p=J();let c;
-  if(origem==='m'){c=E.mercado[i][j];if(!podeComprar(p,c))return;E.mercado[i][j]=E.decks[i].shift()||null}
-  else{c=p.reservas[i];if(!podeComprar(p,c))return;p.reservas.splice(i,1)}
-  pagar(p,c);anunciar(`${p.nome} comprou uma carta de ${NOME[c.cor]}${c.pt?` (+${c.pt})`:''}.`);fechar();aposAcao();
-}
-function reservar(nv,j){ // j=-1: topo do monte
-  const p=J();if(p.reservas.length>=3)return;
-  let c;
-  if(j<0){c=E.decks[nv].shift();if(!c)return;c={...c,oculta:true}}
-  else{c=E.mercado[nv][j];E.mercado[nv][j]=E.decks[nv].shift()||null}
-  p.reservas.push(c);
-  if(E.banco.o>0){E.banco.o--;p.fichas.o++}
-  anunciar(`${p.nome} reservou uma carta${j<0?' do monte':''}.`);fechar();aposAcao();
-}
-function temAcao(p){
-  if(CORES.some(c=>E.banco[c]>0))return true;
-  if(p.reservas.length<3&&(E.mercado.some(l=>l.some(Boolean))||E.decks.some(d=>d.length)))return true;
-  return E.mercado.flat().filter(Boolean).concat(p.reservas).some(c=>podeComprar(p,c));
-}
-function passar(){anunciar(`${J().nome} passou a vez.`);aposAcao()}
-
-function aposAcao(){
-  const p=J();
-  if(totalFichas(p)>10){E.fase='descartar';if(p.bot){botDescartar();return}desenhar();return}
-  verPatronos();
-}
-function devolver(c){
-  const p=J();if(E.fase!=='descartar'||p.fichas[c]<1)return;
-  p.fichas[c]--;E.banco[c]++;
-  if(totalFichas(p)<=10)verPatronos();else desenhar();
-}
-function verPatronos(){
-  const p=J();
-  const ok=E.patronos.map((n,i)=>i).filter(i=>CORES.every(c=>p.bonus[c]>=(E.patronos[i].req[c]||0)));
-  if(ok.length===0)return fimTurno();
-  if(ok.length===1||p.bot)return receberPatrono(ok[0]);
-  E.fase='patrono';desenhar();
-  abrir(`<h3>Escolha um patrono para visitar você</h3><div class="op">${ok.map(i=>`<div onclick="receberPatrono(${i})" style="cursor:pointer">${htmlPatrono(E.patronos[i])}</div>`).join('')}</div>`);
-}
-function receberPatrono(i){
-  const p=J(),n=E.patronos.splice(i,1)[0];p.patronos.push(n);p.pts+=n.pt;
-  anunciar(`Um patrono visitou ${p.nome} (+${n.pt}).`);fechar();fimTurno();
-}
-function fimTurno(){
-  E.fase='acao';
-  if(J().pts>=15)E.ultimaRodada=true;
-  if(E.ultimaRodada&&E.vez===E.jog.length-1)return terminar();
-  E.vez=(E.vez+1)%E.jog.length;desenhar();proximo();
-}
-function terminar(){
-  E.fim=true;desenhar();mostrarFim();
-}
-function mostrarFim(){
-  fimMostrado=true;
-  const ord=[...E.jog].sort((a,b)=>b.pts-a.pts||a.cartas-b.cartas);
-  const v=ord.filter(p=>p.pts===ord[0].pts&&p.cartas===ord[0].cartas);
-  abrir(`<h2>${v.length>1?'Empate entre '+v.map(p=>p.nome).join(' e '):v[0].nome+' venceu!'}</h2>
-  ${ord.map((p,i)=>`<div>${i+1}º ${p.nome} — ${p.pts} pts (${p.cartas} cartas)</div>`).join('')}
-  <div class="op"><button class="pri" onclick="ON?sairOnline():telaInicio()">${ON?'Sair da sala':'Jogar de novo'}</button><button onclick="fechar()">Ver mesa</button></div>`);
-}
-function proximo(){
-  if(E.fim)return;
-  const p=J();
-  if(p.bot){bloqueio=true;setTimeout(()=>{bloqueio=false;jogadaBot()},900);return}
-  anunciar(`Vez de ${p.nome}.`+(temAcao(p)?'':' Sem jogadas possíveis.'),true);
-}
-
-// --- Bot simples: compra o que der mais valor, senão junta fichas para a carta mais próxima ---
-function valorCarta(p,c){
-  let v=c.pt*3+1;
-  for(const n of E.patronos)if((n.req[c.cor]||0)>p.bonus[c.cor])v+=1;
-  return v;
-}
-function jogadaBot(){
-  const p=J();
-  const vis=[];E.mercado.forEach((l,i)=>l.forEach((c,j)=>c&&vis.push({c,o:'m',i,j})));
-  const res=p.reservas.map((c,i)=>({c,o:'r',i}));
-  const comp=[...vis,...res].filter(x=>podeComprar(p,x.c)).sort((a,b)=>valorCarta(p,b.c)-valorCarta(p,a.c));
-  if(comp.length&&(valorCarta(p,comp[0].c)>1||totalFichas(p)>=8)){const x=comp[0];return comprar(x.o,x.i,x.j)}
-  // alvo: carta com melhor valor/falta
-  const alvo=[...vis,...res].map(x=>{let f=0;for(const k of CORES)f+=Math.max(0,(x.c.custo[k]||0)-p.bonus[k]-p.fichas[k]);return{...x,f,s:valorCarta(p,x.c)/(f+1)}}).sort((a,b)=>b.s-a.s)[0];
-  const precisa=alvo?CORES.filter(k=>(alvo.c.custo[k]||0)-p.bonus[k]-p.fichas[k]>0&&E.banco[k]>0):[];
-  if(totalFichas(p)<=8||precisa.length){
-    const dupla=precisa.find(k=>E.banco[k]>=4&&(alvo.c.custo[k]-p.bonus[k]-p.fichas[k])>=2);
-    if(dupla&&precisa.length<3)return pegar([dupla,dupla]);
-    const disp=embaralhar(CORES.filter(k=>E.banco[k]>0&&!precisa.includes(k)));
-    const s=[...precisa,...disp].slice(0,3);
-    if(s.length&&validarSel(s).ok)return pegar(s);
-  }
-  if(comp.length){const x=comp[0];return comprar(x.o,x.i,x.j)}
-  if(alvo&&alvo.o==='m'&&p.reservas.length<3)return reservar(alvo.i,alvo.j);
-  const s=CORES.filter(k=>E.banco[k]>0).slice(0,3);
-  if(s.length&&validarSel(s).ok)return pegar(s);
-  passar();
-}
-function botDescartar(){
-  const p=J();
-  while(totalFichas(p)>10){const c=CORES.filter(k=>p.fichas[k]>0).sort((a,b)=>p.fichas[b]-p.fichas[a])[0];p.fichas[c]--;E.banco[c]++}
-  verPatronos();
-}
-
-// --- Desenho ---
-const gema=(c,n,extra='')=>`<span style="${css(c)}" ${extra}>${n}</span>`;
-function htmlCarta(c,attrs=''){
-  if(!c)return`<div class="vazio"></div>`;
-  if(c.oculta&&attrs.includes('alheia'))return`<div class="carta oculta"><div>Nível ${c.nivel}</div><div>?</div></div>`;
-  const custo=CORES.filter(k=>c.custo[k]).map(k=>gema(k,c.custo[k])).join('');
-  return`<div class="carta ${attrs}" style="background:linear-gradient(180deg,#2b2436 35%,color-mix(in srgb,var(--${c.cor}) 28%,#1f1a28))">
-    <div class="pt">${c.pt||''}</div><div class="bon mini" style="${css(c.cor)};width:30px;height:30px">◆</div><div class="custo">${custo}</div></div>`;
-}
-function htmlPatrono(n){return`<div class="patrono"><div class="pt">${n.pt}</div><div class="req">${CORES.filter(k=>n.req[k]).map(k=>gema(k,n.req[k])).join('')}</div></div>`}
-function desenhar(){
-  if(!E)return;
-  const p=J(),humano=!p.bot&&minhaVez()&&!E.fim&&E.fase==='acao'&&!bloqueio;
-  document.getElementById('patronos').innerHTML=E.patronos.map(htmlPatrono).join('');
-  document.getElementById('niveis').innerHTML=[2,1,0].map(i=>`<div class="linha" style="margin-bottom:10px">
-    <div class="monte n${i+1}" onclick="${humano?`menuMonte(${i})`:''}">${'I'.repeat(i+1)}<small>${E.decks[i].length}</small></div>
-    ${E.mercado[i].map((c,j)=>c?`<div onclick="${humano?`menuCarta(${i},${j})`:''}">${htmlCarta(c,humano&&podeComprar(p,c)?'pode':'')}</div>`:htmlCarta(null)).join('')}</div>`).join('');
-  const v=validarSel(sel);
-  document.getElementById('banco').innerHTML=[...CORES,'o'].map(c=>{
-    const n=sel.filter(x=>x===c).length;
-    return`<div class="ficha" style="${css(c)}" title="${NOME[c]}" onclick="clicarFicha('${c}')">${E.banco[c]}${n?`<span class="sel">+${n}</span>`:''}</div>`}).join('')+
-    `<div id="acoesBanco">${humano?`<button class="pri" ${v.ok?'':'disabled'} onclick="confirmarFichas()">Pegar fichas</button>
-    <button ${sel.length?'':'disabled'} onclick="sel=[];desenhar()">Limpar</button>${temAcao(p)?'':'<button onclick="passar()">Passar</button>'}`:''}</div>`;
-  document.getElementById('lado').innerHTML=E.jog.map((q,qi)=>{
-    const eu=qi===E.vez&&!E.fim,desc=eu&&E.fase==='descartar'&&!q.bot&&minhaVez();
-    return`<div class="jog ${eu?'vez':''}"><div class="cab"><b>${q.nome}${q.bot?' 🤖':''}</b><span class="pts">${q.pts}</span></div>
-    <div class="rec">${[...CORES,'o'].map(c=>`<div class="c">
-      ${c!=='o'?`<div class="mini b" style="${css(c)}" title="Bônus">${q.bonus[c]}</div>`:'<div style="height:26px"></div>'}
-      <div class="mini ${desc&&q.fichas[c]?'clic':''}" style="${css(c)}" ${desc?`onclick="devolver('${c}')"`:''} title="Fichas">${q.fichas[c]}</div></div>`).join('')}
-      <div class="c" style="margin-left:6px;color:var(--sub)">${totalFichas(q)}/10<br>${q.patronos.length?'👑'.repeat(q.patronos.length):''}</div></div>
-    ${desc?`<div style="color:var(--ouro);font-size:13px;margin-top:4px">Mais de 10 fichas: clique nas fichas para devolver.</div>`:''}
-    <div class="reservas">${q.reservas.map((c,i)=>`<div ${eu&&humano?`onclick="menuReserva(${i})"`:''}>${htmlCarta(c,(eu&&!q.bot&&minhaVez()?'':'alheia ')+(eu&&humano&&podeComprar(q,c)?'pode':''))}</div>`).join('')}</div></div>`}).join('');
-}
-function menuCarta(i,j){
-  const p=J(),c=E.mercado[i][j];
-  abrir(`${htmlCarta(c).replace('carta','carta" style="margin:auto;cursor:default')}<div class="op">
-  <button class="pri" ${podeComprar(p,c)?'':'disabled'} onclick="comprar('m',${i},${j})">Comprar</button>
-  <button ${p.reservas.length<3?'':'disabled'} onclick="reservar(${i},${j})">Reservar${E.banco.o?' (+1 Ouro)':''}</button>
-  <button onclick="fechar()">Cancelar</button></div>`);
-}
-function menuMonte(i){
-  const p=J();if(!E.decks[i].length)return;
-  abrir(`<p>Reservar a carta do topo do monte ${'I'.repeat(i+1)} sem ver?</p><div class="op">
-  <button class="pri" ${p.reservas.length<3?'':'disabled'} onclick="reservar(${i},-1)">Reservar${E.banco.o?' (+1 Ouro)':''}</button><button onclick="fechar()">Cancelar</button></div>`);
-}
-function menuReserva(i){
-  const p=J(),c=p.reservas[i];
-  abrir(`${htmlCarta(c).replace('carta','carta" style="margin:auto;cursor:default')}<div class="op">
-  <button class="pri" ${podeComprar(p,c)?'':'disabled'} onclick="comprar('r',${i})">Comprar</button><button onclick="fechar()">Cancelar</button></div>`);
-}
-function abrir(h){document.getElementById('caixa').innerHTML=h;document.getElementById('fundo').classList.add('on')}
-function fechar(){document.getElementById('fundo').classList.remove('on')}
-function anunciar(t,soMsg){document.getElementById('msg').textContent=t;if(!soMsg)desenhar()}
-
-function telaInicio(){
-  abrir(`<h2>◆ Quilate</h2><p style="color:var(--sub)">Junte gemas, compre minas e ateliês, atraia patronos. Primeiro a 15 pontos encerra a rodada.</p>
-  ${[0,1,2,3].map(i=>`<label>Jogador ${i+1}: <input id="n${i}" value="${['Você','Bot Ana','Bot Leo','Bot Rui'][i]}" size="10">
-  <select id="t${i}">${i>1?'<option value="x">—</option>':''}<option value="h" ${i===0?'selected':''}>Humano</option><option value="b" ${i===1?'selected':''}>Bot</option></select></label>`).join('')}
-  <div class="op"><button class="pri" onclick="iniciar()">Começar</button><button onclick="telaOnline()">Online</button><button onclick="mostrarRegras(true)">Regras</button></div>`);
-}
-function iniciar(){
-  const cfg=[0,1,2,3].map(i=>({nome:document.getElementById('n'+i).value||'J'+(i+1),t:document.getElementById('t'+i).value})).filter(c=>c.t!=='x').map(c=>({nome:c.nome,bot:c.t==='b'}));
-  if(cfg.length<2)return;
-  novoJogo(cfg);
-}
-function mostrarRegras(voltar){
-  abrir(`<h3>Regras</h3><div id="regras">
-  <p>Na sua vez, faça <b>uma</b> ação:</p>
-  <ul><li><b>Pegar 3 gemas</b> de cores diferentes (clique em 3 fichas e em "Pegar fichas").</li>
-  <li><b>Pegar 2 gemas iguais</b> (clique duas vezes na mesma ficha) — só se houver 4 ou mais dela no banco.</li>
-  <li><b>Reservar</b> uma carta da mesa ou do topo de um monte e ganhar 1 Ouro (coringa), se houver. Máximo de 3 reservas.</li>
-  <li><b>Comprar</b> uma carta da mesa ou das suas reservas, pagando o custo. Cada carta comprada vale um bônus permanente da sua cor, que desconta 1 gema dessa cor nas próximas compras. Ouro paga qualquer cor.</li></ul>
-  <p>Limite de 10 fichas: se passar, devolva o excesso.</p>
-  <p><b>Patronos</b> visitam no fim do turno quem tiver os bônus pedidos (3 pontos; um por turno).</p>
-  <p>Quando alguém chega a <b>15 pontos</b>, a rodada termina para todos jogarem o mesmo número de vezes. Vence quem tiver mais pontos; no empate, quem comprou menos cartas.</p>
-  <p>Fichas: 4 de cada cor com 2 jogadores, 5 com 3, 7 com 4; sempre 5 de Ouro. Patronos na mesa = jogadores + 1.</p></div>
-  <div class="op"><button onclick="${voltar||!E?'telaInicio()':'fechar()'}">Voltar</button></div>`);
-}
-// ===== Online (Firebase do projeto hexastra, caminho quilate/CODIGO) =====
-const BANCO='https://hexastra-9b819-default-rtdb.firebaseio.com';
-let ON=null,db=null,eu=null,ultimoTxt='',recebendo=false,fimMostrado=false;
-const carregar=s=>new Promise((ok,er)=>{const e=document.createElement('script');e.src=s;e.onload=ok;e.onerror=er;document.head.appendChild(e)});
-async function conectar(){
-  if(db)return;
-  const b='https://www.gstatic.com/firebasejs/10.12.2/';
-  await carregar(b+'firebase-app-compat.js');await carregar(b+'firebase-database-compat.js');await carregar(b+'firebase-auth-compat.js');
-  firebase.initializeApp({apiKey:'AIzaSyAGnGDWjsBAe4B2L8UyX42WECaWkbm1NxE',authDomain:'hexastra-9b819.firebaseapp.com',projectId:'hexastra-9b819',databaseURL:BANCO});
-  db=firebase.database();
-  eu=await new Promise(ok=>{const d=firebase.auth().onAuthStateChanged(u=>{d();ok(u)})});
-  if(!eu){await firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider());eu=firebase.auth().currentUser}
-}
-function telaOnline(){
-  abrir(`<h3>Jogar online</h3><p style="color:var(--sub)">Entre com sua conta Google.</p>
-  <label>Seu nome: <input id="oNome" value="${localStorage.getItem('quilate.nome')||''}" maxlength="14" size="12"></label>
-  <div class="op"><button class="pri" onclick="criarSala()">Criar sala</button></div>
-  <label>Código: <input id="oCod" size="6" style="text-transform:uppercase"></label>
-  <div class="op"><button onclick="entrarSala(document.getElementById('oCod').value)">Entrar</button><button onclick="telaInicio()">Voltar</button></div><p id="oErro" style="color:#f77"></p>`);
-}
-const erroOn=e=>{const p=document.getElementById('oErro');if(p)p.textContent='Erro: '+(e.message||e);else abrir(`<p>Erro: ${e.message||e}</p><div class="op"><button onclick="telaInicio()">Voltar</button></div>`)};
-function meuNome(){const n=(document.getElementById('oNome')?.value||localStorage.getItem('quilate.nome')||eu.displayName||'Jogador').trim().slice(0,14);localStorage.setItem('quilate.nome',n);return n}
-async function criarSala(){
-  try{
-    await conectar();const nome=meuNome();
-    const cod=Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
-    await db.ref('quilate/'+cod).set({host:eu.uid,bots:0,t:firebase.database.ServerValue.TIMESTAMP,lugares:{[eu.uid]:{nome,t:Date.now()}}});
-    abrirSala(cod);
-  }catch(e){erroOn(e)}
-}
-async function entrarSala(cod){
-  try{
-    cod=(cod||'').trim().toUpperCase();if(!cod)return;
-    await conectar();const nome=meuNome();
-    const s=(await db.ref('quilate/'+cod).get()).val();
-    if(!s)throw new Error('sala não existe');
-    const jaNoJogo=s.estado&&JSON.parse(s.estado).jog.some(p=>p.uid===eu.uid);
-    if(s.estado&&!jaNoJogo)throw new Error('a partida já começou');
-    if(!jaNoJogo){
-      const n=Object.keys(s.lugares||{}).length;
-      if(!s.lugares?.[eu.uid]&&n+(s.bots||0)>=4)throw new Error('sala cheia');
-      await db.ref(`quilate/${cod}/lugares/${eu.uid}`).set({nome,t:Date.now()});
-    }
-    abrirSala(cod);
-  }catch(e){erroOn(e)}
-}
-function abrirSala(cod){
-  ON={cod,ref:db.ref('quilate/'+cod),host:false};fimMostrado=false;
-  localStorage.setItem('quilate.sala',cod);history.replaceState(null,'','?sala='+cod);
-  ON.ref.on('value',sn=>{
-    const s=sn.val();if(!s)return;
-    ON.host=s.host===eu.uid;ON.sala=s;
-    if(!s.estado)return desenharSala();
-    if(s.estado===ultimoTxt)return;
-    ultimoTxt=s.estado;recebendo=true;E=JSON.parse(s.estado);sel=[];
-    if(document.getElementById('lobby'))fechar();
-    desenhar();recebendo=false;
-    if(E.fim){if(!fimMostrado)mostrarFim();return}
-    const p=J();
-    if(p.bot?ON.host:p.uid===eu.uid)proximo();else anunciar(`Vez de ${p.nome}.`,true);
-  });
-}
-function desenharSala(){
-  const s=ON.sala,lug=Object.entries(s.lugares||{}).sort((a,b)=>a[1].t-b[1].t);
-  const link=location.origin+location.pathname+'?sala='+ON.cod;
-  abrir(`<div id="lobby"><h3>Sala ${ON.cod}</h3><p style="color:var(--sub);font-size:13px">Mande o código ou o link:<br><input value="${link}" size="34" onclick="this.select()" readonly></p>
-  ${lug.map(([u,l])=>`<div>${l.nome}${u===s.host?' 👑':''}</div>`).join('')}${'<div>🤖 Bot</div>'.repeat(s.bots||0)}
-  ${ON.host?`<div class="op"><button ${lug.length+s.bots>=4?'disabled':''} onclick="ON.ref.child('bots').set(${(s.bots||0)+1})">+ Bot</button><button ${s.bots?'':'disabled'} onclick="ON.ref.child('bots').set(${(s.bots||0)-1})">− Bot</button>
-  <button class="pri" ${lug.length+s.bots>=2?'':'disabled'} onclick="iniciarOnline()">Iniciar</button></div>`:'<p>Esperando o anfitrião iniciar…</p>'}
-  <div class="op"><button onclick="sairOnline()">Sair</button></div></div>`);
-}
-function iniciarOnline(){
-  const s=ON.sala,lug=Object.entries(s.lugares||{}).sort((a,b)=>a[1].t-b[1].t);
-  const cfg=lug.map(([u,l])=>({nome:l.nome,bot:false,uid:u})).concat(Array.from({length:s.bots||0},(_,i)=>({nome:'Bot '+(i+1),bot:true})));
-  novoJogo(cfg);
-}
-function sairOnline(){
-  if(ON){ON.ref.off();if(!E||E.fim||!ON.sala?.estado)ON.ref.child('lugares/'+eu.uid).remove().catch(()=>{})}
-  ON=null;E=null;localStorage.removeItem('quilate.sala');history.replaceState(null,'',location.pathname);telaInicio();
-}
-// envia o estado sempre que ele mudar aqui (só quem tem a vez, ou o anfitrião pelos bots, consegue mudar)
-function enviar(){
-  if(!ON||recebendo||!E)return;
-  const t=JSON.stringify(E);if(t===ultimoTxt)return;
-  ultimoTxt=t;ON.ref.child('estado').set(t).catch(e=>anunciar('Falha ao enviar: '+e.message,true));
-}
-const minhaVez=()=>!ON||J().uid===eu.uid;
-
-const _desenhar=desenhar;desenhar=function(){_desenhar();enviar()};
-const p0=new URLSearchParams(location.search).get('sala')||localStorage.getItem('quilate.sala');
-if(p0)abrir(`<h3>Voltar para a sala ${p0}?</h3><div class="op"><button class="pri" onclick="entrarSala('${p0}')">Entrar</button><button onclick="sairOnline()">Não</button></div><p id="oErro" style="color:#f77"></p>`);
-else telaInicio();
-</script>
+<script src="lib/three.min.js?v=3"></script>
+<script src="sons.js?v=3"></script>
+<script src="arte.js?v=3"></script>
+<script src="mesa3d.js?v=3"></script>
+<script src="jogo.js?v=3"></script>
 </body>
 </html>
