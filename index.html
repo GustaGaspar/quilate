@@ -65,7 +65,7 @@ select,input{font:inherit;background:#2c2438;color:var(--txt);border:1px solid v
 </style>
 </head>
 <body>
-<div id="topo"><h1>◆ QUILATE</h1><div id="msg"></div><button onclick="mostrarRegras()">Regras</button><button onclick="telaInicio()">Novo jogo</button></div>
+<div id="topo"><h1>◆ QUILATE</h1><div id="msg"></div><button onclick="mostrarRegras()">Regras</button><button onclick="ON?sairOnline():telaInicio()">Novo jogo</button></div>
 <div id="jogo">
   <div id="mesa">
     <div class="patronos" id="patronos"></div>
@@ -109,7 +109,7 @@ function novoJogo(config){
   const decks=gerarCartas().map(embaralhar);
   E={decks,mercado:decks.map(d=>d.splice(0,4)),banco:{w:qt,u:qt,g:qt,r:qt,k:qt,o:5},
     patronos:embaralhar(gerarPatronos()).slice(0,n+1),
-    jog:config.map(c=>({nome:c.nome,bot:c.bot,fichas:{w:0,u:0,g:0,r:0,k:0,o:0},bonus:{w:0,u:0,g:0,r:0,k:0},cartas:0,reservas:[],patronos:[],pts:0})),
+    jog:config.map(c=>({nome:c.nome,bot:c.bot,uid:c.uid||null,fichas:{w:0,u:0,g:0,r:0,k:0,o:0},bonus:{w:0,u:0,g:0,r:0,k:0},cartas:0,reservas:[],patronos:[],pts:0})),
     vez:0,fase:'acao',ultimaRodada:false,fim:false};
   sel=[];fechar();desenhar();proximo();
 }
@@ -200,12 +200,15 @@ function fimTurno(){
   E.vez=(E.vez+1)%E.jog.length;desenhar();proximo();
 }
 function terminar(){
-  E.fim=true;desenhar();
+  E.fim=true;desenhar();mostrarFim();
+}
+function mostrarFim(){
+  fimMostrado=true;
   const ord=[...E.jog].sort((a,b)=>b.pts-a.pts||a.cartas-b.cartas);
   const v=ord.filter(p=>p.pts===ord[0].pts&&p.cartas===ord[0].cartas);
   abrir(`<h2>${v.length>1?'Empate entre '+v.map(p=>p.nome).join(' e '):v[0].nome+' venceu!'}</h2>
   ${ord.map((p,i)=>`<div>${i+1}º ${p.nome} — ${p.pts} pts (${p.cartas} cartas)</div>`).join('')}
-  <div class="op"><button class="pri" onclick="telaInicio()">Jogar de novo</button><button onclick="fechar()">Ver mesa</button></div>`);
+  <div class="op"><button class="pri" onclick="ON?sairOnline():telaInicio()">${ON?'Sair da sala':'Jogar de novo'}</button><button onclick="fechar()">Ver mesa</button></div>`);
 }
 function proximo(){
   if(E.fim)return;
@@ -260,7 +263,7 @@ function htmlCarta(c,attrs=''){
 function htmlPatrono(n){return`<div class="patrono"><div class="pt">${n.pt}</div><div class="req">${CORES.filter(k=>n.req[k]).map(k=>gema(k,n.req[k])).join('')}</div></div>`}
 function desenhar(){
   if(!E)return;
-  const p=J(),humano=!p.bot&&!E.fim&&E.fase==='acao'&&!bloqueio;
+  const p=J(),humano=!p.bot&&minhaVez()&&!E.fim&&E.fase==='acao'&&!bloqueio;
   document.getElementById('patronos').innerHTML=E.patronos.map(htmlPatrono).join('');
   document.getElementById('niveis').innerHTML=[2,1,0].map(i=>`<div class="linha" style="margin-bottom:10px">
     <div class="monte n${i+1}" onclick="${humano?`menuMonte(${i})`:''}">${'I'.repeat(i+1)}<small>${E.decks[i].length}</small></div>
@@ -272,14 +275,14 @@ function desenhar(){
     `<div id="acoesBanco">${humano?`<button class="pri" ${v.ok?'':'disabled'} onclick="confirmarFichas()">Pegar fichas</button>
     <button ${sel.length?'':'disabled'} onclick="sel=[];desenhar()">Limpar</button>${temAcao(p)?'':'<button onclick="passar()">Passar</button>'}`:''}</div>`;
   document.getElementById('lado').innerHTML=E.jog.map((q,qi)=>{
-    const eu=qi===E.vez&&!E.fim,desc=eu&&E.fase==='descartar'&&!q.bot;
+    const eu=qi===E.vez&&!E.fim,desc=eu&&E.fase==='descartar'&&!q.bot&&minhaVez();
     return`<div class="jog ${eu?'vez':''}"><div class="cab"><b>${q.nome}${q.bot?' 🤖':''}</b><span class="pts">${q.pts}</span></div>
     <div class="rec">${[...CORES,'o'].map(c=>`<div class="c">
       ${c!=='o'?`<div class="mini b" style="${css(c)}" title="Bônus">${q.bonus[c]}</div>`:'<div style="height:26px"></div>'}
       <div class="mini ${desc&&q.fichas[c]?'clic':''}" style="${css(c)}" ${desc?`onclick="devolver('${c}')"`:''} title="Fichas">${q.fichas[c]}</div></div>`).join('')}
       <div class="c" style="margin-left:6px;color:var(--sub)">${totalFichas(q)}/10<br>${q.patronos.length?'👑'.repeat(q.patronos.length):''}</div></div>
     ${desc?`<div style="color:var(--ouro);font-size:13px;margin-top:4px">Mais de 10 fichas: clique nas fichas para devolver.</div>`:''}
-    <div class="reservas">${q.reservas.map((c,i)=>`<div ${eu&&humano&&!q.bot?`onclick="menuReserva(${i})"`:''}>${htmlCarta(c,(eu&&!q.bot?'':'alheia ')+(eu&&humano&&podeComprar(q,c)?'pode':''))}</div>`).join('')}</div></div>`}).join('');
+    <div class="reservas">${q.reservas.map((c,i)=>`<div ${eu&&humano?`onclick="menuReserva(${i})"`:''}>${htmlCarta(c,(eu&&!q.bot&&minhaVez()?'':'alheia ')+(eu&&humano&&podeComprar(q,c)?'pode':''))}</div>`).join('')}</div></div>`}).join('');
 }
 function menuCarta(i,j){
   const p=J(),c=E.mercado[i][j];
@@ -306,7 +309,7 @@ function telaInicio(){
   abrir(`<h2>◆ Quilate</h2><p style="color:var(--sub)">Junte gemas, compre minas e ateliês, atraia patronos. Primeiro a 15 pontos encerra a rodada.</p>
   ${[0,1,2,3].map(i=>`<label>Jogador ${i+1}: <input id="n${i}" value="${['Você','Bot Ana','Bot Leo','Bot Rui'][i]}" size="10">
   <select id="t${i}">${i>1?'<option value="x">—</option>':''}<option value="h" ${i===0?'selected':''}>Humano</option><option value="b" ${i===1?'selected':''}>Bot</option></select></label>`).join('')}
-  <div class="op"><button class="pri" onclick="iniciar()">Começar</button><button onclick="mostrarRegras(true)">Regras</button></div>`);
+  <div class="op"><button class="pri" onclick="iniciar()">Começar</button><button onclick="telaOnline()">Online</button><button onclick="mostrarRegras(true)">Regras</button></div>`);
 }
 function iniciar(){
   const cfg=[0,1,2,3].map(i=>({nome:document.getElementById('n'+i).value||'J'+(i+1),t:document.getElementById('t'+i).value})).filter(c=>c.t!=='x').map(c=>({nome:c.nome,bot:c.t==='b'}));
@@ -326,7 +329,98 @@ function mostrarRegras(voltar){
   <p>Fichas: 4 de cada cor com 2 jogadores, 5 com 3, 7 com 4; sempre 5 de Ouro. Patronos na mesa = jogadores + 1.</p></div>
   <div class="op"><button onclick="${voltar||!E?'telaInicio()':'fechar()'}">Voltar</button></div>`);
 }
-telaInicio();
+// ===== Online (Firebase do projeto hexastra, caminho quilate/CODIGO) =====
+const BANCO='https://hexastra-9b819-default-rtdb.firebaseio.com';
+let ON=null,db=null,eu=null,ultimoTxt='',recebendo=false,fimMostrado=false;
+const carregar=s=>new Promise((ok,er)=>{const e=document.createElement('script');e.src=s;e.onload=ok;e.onerror=er;document.head.appendChild(e)});
+async function conectar(){
+  if(db)return;
+  const b='https://www.gstatic.com/firebasejs/10.12.2/';
+  await carregar(b+'firebase-app-compat.js');await carregar(b+'firebase-database-compat.js');await carregar(b+'firebase-auth-compat.js');
+  firebase.initializeApp({apiKey:'AIzaSyAGnGDWjsBAe4B2L8UyX42WECaWkbm1NxE',authDomain:'hexastra-9b819.firebaseapp.com',projectId:'hexastra-9b819',databaseURL:BANCO});
+  db=firebase.database();
+  eu=await new Promise(ok=>{const d=firebase.auth().onAuthStateChanged(u=>{d();ok(u)})});
+  if(!eu){await firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider());eu=firebase.auth().currentUser}
+}
+function telaOnline(){
+  abrir(`<h3>Jogar online</h3><p style="color:var(--sub)">Entre com sua conta Google.</p>
+  <label>Seu nome: <input id="oNome" value="${localStorage.getItem('quilate.nome')||''}" maxlength="14" size="12"></label>
+  <div class="op"><button class="pri" onclick="criarSala()">Criar sala</button></div>
+  <label>Código: <input id="oCod" size="6" style="text-transform:uppercase"></label>
+  <div class="op"><button onclick="entrarSala(document.getElementById('oCod').value)">Entrar</button><button onclick="telaInicio()">Voltar</button></div><p id="oErro" style="color:#f77"></p>`);
+}
+const erroOn=e=>{const p=document.getElementById('oErro');if(p)p.textContent='Erro: '+(e.message||e);else abrir(`<p>Erro: ${e.message||e}</p><div class="op"><button onclick="telaInicio()">Voltar</button></div>`)};
+function meuNome(){const n=(document.getElementById('oNome')?.value||localStorage.getItem('quilate.nome')||eu.displayName||'Jogador').trim().slice(0,14);localStorage.setItem('quilate.nome',n);return n}
+async function criarSala(){
+  try{
+    await conectar();const nome=meuNome();
+    const cod=Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
+    await db.ref('quilate/'+cod).set({host:eu.uid,bots:0,t:firebase.database.ServerValue.TIMESTAMP,lugares:{[eu.uid]:{nome,t:Date.now()}}});
+    abrirSala(cod);
+  }catch(e){erroOn(e)}
+}
+async function entrarSala(cod){
+  try{
+    cod=(cod||'').trim().toUpperCase();if(!cod)return;
+    await conectar();const nome=meuNome();
+    const s=(await db.ref('quilate/'+cod).get()).val();
+    if(!s)throw new Error('sala não existe');
+    const jaNoJogo=s.estado&&JSON.parse(s.estado).jog.some(p=>p.uid===eu.uid);
+    if(s.estado&&!jaNoJogo)throw new Error('a partida já começou');
+    if(!jaNoJogo){
+      const n=Object.keys(s.lugares||{}).length;
+      if(!s.lugares?.[eu.uid]&&n+(s.bots||0)>=4)throw new Error('sala cheia');
+      await db.ref(`quilate/${cod}/lugares/${eu.uid}`).set({nome,t:Date.now()});
+    }
+    abrirSala(cod);
+  }catch(e){erroOn(e)}
+}
+function abrirSala(cod){
+  ON={cod,ref:db.ref('quilate/'+cod),host:false};fimMostrado=false;
+  localStorage.setItem('quilate.sala',cod);history.replaceState(null,'','?sala='+cod);
+  ON.ref.on('value',sn=>{
+    const s=sn.val();if(!s)return;
+    ON.host=s.host===eu.uid;ON.sala=s;
+    if(!s.estado)return desenharSala();
+    if(s.estado===ultimoTxt)return;
+    ultimoTxt=s.estado;recebendo=true;E=JSON.parse(s.estado);sel=[];
+    if(document.getElementById('lobby'))fechar();
+    desenhar();recebendo=false;
+    if(E.fim){if(!fimMostrado)mostrarFim();return}
+    const p=J();
+    if(p.bot?ON.host:p.uid===eu.uid)proximo();else anunciar(`Vez de ${p.nome}.`,true);
+  });
+}
+function desenharSala(){
+  const s=ON.sala,lug=Object.entries(s.lugares||{}).sort((a,b)=>a[1].t-b[1].t);
+  const link=location.origin+location.pathname+'?sala='+ON.cod;
+  abrir(`<div id="lobby"><h3>Sala ${ON.cod}</h3><p style="color:var(--sub);font-size:13px">Mande o código ou o link:<br><input value="${link}" size="34" onclick="this.select()" readonly></p>
+  ${lug.map(([u,l])=>`<div>${l.nome}${u===s.host?' 👑':''}</div>`).join('')}${'<div>🤖 Bot</div>'.repeat(s.bots||0)}
+  ${ON.host?`<div class="op"><button ${lug.length+s.bots>=4?'disabled':''} onclick="ON.ref.child('bots').set(${(s.bots||0)+1})">+ Bot</button><button ${s.bots?'':'disabled'} onclick="ON.ref.child('bots').set(${(s.bots||0)-1})">− Bot</button>
+  <button class="pri" ${lug.length+s.bots>=2?'':'disabled'} onclick="iniciarOnline()">Iniciar</button></div>`:'<p>Esperando o anfitrião iniciar…</p>'}
+  <div class="op"><button onclick="sairOnline()">Sair</button></div></div>`);
+}
+function iniciarOnline(){
+  const s=ON.sala,lug=Object.entries(s.lugares||{}).sort((a,b)=>a[1].t-b[1].t);
+  const cfg=lug.map(([u,l])=>({nome:l.nome,bot:false,uid:u})).concat(Array.from({length:s.bots||0},(_,i)=>({nome:'Bot '+(i+1),bot:true})));
+  novoJogo(cfg);
+}
+function sairOnline(){
+  if(ON){ON.ref.off();if(!E||E.fim||!ON.sala?.estado)ON.ref.child('lugares/'+eu.uid).remove().catch(()=>{})}
+  ON=null;E=null;localStorage.removeItem('quilate.sala');history.replaceState(null,'',location.pathname);telaInicio();
+}
+// envia o estado sempre que ele mudar aqui (só quem tem a vez, ou o anfitrião pelos bots, consegue mudar)
+function enviar(){
+  if(!ON||recebendo||!E)return;
+  const t=JSON.stringify(E);if(t===ultimoTxt)return;
+  ultimoTxt=t;ON.ref.child('estado').set(t).catch(e=>anunciar('Falha ao enviar: '+e.message,true));
+}
+const minhaVez=()=>!ON||J().uid===eu.uid;
+
+const _desenhar=desenhar;desenhar=function(){_desenhar();enviar()};
+const p0=new URLSearchParams(location.search).get('sala')||localStorage.getItem('quilate.sala');
+if(p0)abrir(`<h3>Voltar para a sala ${p0}?</h3><div class="op"><button class="pri" onclick="entrarSala('${p0}')">Entrar</button><button onclick="sairOnline()">Não</button></div><p id="oErro" style="color:#f77"></p>`);
+else telaInicio();
 </script>
 </body>
 </html>
