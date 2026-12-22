@@ -16,7 +16,7 @@ const Mesa = (() => {
   let jogoId = null, nPat = 0, tweens = [], ativo = false, descartar = false, sobre = null, sel = [], pode = new Set(), estado = null, ant = null;
   let lugares = [], eu = 0, mao = -1, caixaMesa = [-3.2, 3.2, -4, 4];
   const st = { slots: [], montes: [], pilhas: {}, pats: new Map(), numF: {}, numM: [], zonas: [] };
-  const ao = { carta() { }, monte() { }, ficha() { }, comprar() { return ''; }, reservar() { }, reservarMonte() { }, devolver() { }, aviso() { } };
+  const ao = { carta() { }, monte() { }, ficha() { }, comprar() { return ''; }, reservar() { }, reservarMonte() { }, devolver() { }, aviso() { }, olhar() { } };
   const texs = new Map(), foils = [];
   // câmera: o enquadramento base vem do ajuste; giro, inclinação, zoom e deslocamento são do jogador
   const vista = { yaw: 0, pitch: 1.08, zoom: 1, pan: new T.Vector3(), alvo: { yaw: 0, pitch: 1.08, zoom: 1, pan: new T.Vector3() }, d0: 20, dx: 0, dy: 0, centro: new T.Vector3() };
@@ -394,7 +394,7 @@ const Mesa = (() => {
       calcularCaixa(); reposicionar(); posicoesFixas();
     }
     const [x0, x1, z0, z1] = caixaMesa.map((v, i) => v + (i % 2 ? .15 : -.15)), centro = V((x0 + x1) / 2, 0, (z0 + z1) / 2), p = V();
-    const pitch = retrato ? 1.12 : .74, dir = V(0, Math.sin(pitch), Math.cos(pitch)), L = areaLivre();
+    const pitch = retrato ? 1.12 : 1.02, dir = V(0, Math.sin(pitch), Math.cos(pitch)), L = areaLivre();
     const cx = L.x + L.w / 2, cy = L.y + L.h / 2; let dx = W / 2 - cx, dy = H / 2 - cy;
     const testa = d => {
       cam.position.copy(centro).addScaledVector(dir, d); cam.lookAt(centro); cam.setViewOffset(W, H, dx, dy, W, H); cam.updateMatrixWorld();
@@ -420,7 +420,7 @@ const Mesa = (() => {
     // neblina acompanha a distância da câmera (senão a mesa some no escuro de longe)
     cena.fog.near = d + 12; cena.fog.far = d + 55;
   }
-  function centrar() { vista.mexeu = false; Object.assign(vista.alvo, { yaw: 0, pitch: vista.base || .74, zoom: 1 }); vista.alvo.pan.set(0, 0, 0); }
+  function centrar() { vista.mexeu = false; Object.assign(vista.alvo, { yaw: 0, pitch: vista.base || 1.02, zoom: 1 }); vista.alvo.pan.set(0, 0, 0); }
   // marcas das cartas, números do banco e montes seguem o arranjo atual
   function posicoesFixas() {
     st.slots.forEach((l, nv) => l.forEach((s, j) => s.marca.position.copy(pCarta(nv, j)).setY(.003)));
@@ -463,7 +463,25 @@ const Mesa = (() => {
     if (g.userData.tipo === 'ficha' && st.zonas[estado.vez] && st.zonas[estado.vez].fichas[g.userData.cor].includes(g)) return { g, tipo: 'zficha', cor: g.userData.cor };
     return { g, tipo: g.userData.tipo, cor: g.userData.cor, nv: g.userData.nv, j: g.userData.j };
   }
+  // mouse parado sobre uma carta ou patrono (de qualquer lugar da mesa): mostra a prévia grande
+  let olhando = null;
+  function olhar() {
+    let v = null;
+    if (rato.x > -2 && !pega && !giro && estado) {
+      const l = [];
+      st.slots.forEach(x => x.forEach(s => s.carta && l.push(...s.carta.userData.m.children)));
+      st.zonas.forEach(z => z && Object.values(z.cols).forEach(col => col.forEach(g => l.push(...g.userData.m.children))));
+      st.pats.forEach(p => l.push(...p.g.children));
+      st.zonas.forEach(z => z && z.pats.forEach(g => g && l.push(...g.children)));
+      raio.setFromCamera(new T.Vector2(rato.x, rato.y), cam);
+      const h = raio.intersectObjects(l, false)[0];
+      if (h) { const g = h.object.userData.raiz || h.object.parent; if (g && g.userData.tipo === 'carta') v = { tipo: 'carta', id: g.userData.id }; else if (g && g.userData.tipo === 'patrono') v = { tipo: 'patrono', ch: g.userData.ch }; }
+    }
+    const k = v ? v.tipo + (v.id || v.ch) : null;
+    if (k !== olhando) { olhando = k; ao.olhar(v); }
+  }
   function apontar() {
+    olhar();
     if (!cam || pega) return;
     const a = rato.x > -2 ? acerto((rato.x + 1) / 2 * W, (1 - rato.y) / 2 * H) : null;
     sobre = a ? a.g : null;
@@ -653,7 +671,7 @@ const Mesa = (() => {
     dom.addEventListener('pointermove', mexer);
     dom.addEventListener('pointerup', soltar);
     dom.addEventListener('pointercancel', e => { pont.delete(e.pointerId); cancelarPega(); giro = null; });
-    dom.addEventListener('pointerleave', () => { if (!pega && !giro) { rato.set(-9, -9); sobre = null; } });
+    dom.addEventListener('pointerleave', () => { if (!pega && !giro) { rato.set(-9, -9); sobre = null; olhar(); } });
     dom.addEventListener('contextmenu', e => e.preventDefault());
     dom.addEventListener('dblclick', e => { if (!acerto(e.clientX, e.clientY)) centrar(); });
     dom.addEventListener('wheel', e => { e.preventDefault(); vista.alvo.zoom = Math.min(1.25, Math.max(.35, vista.alvo.zoom * Math.exp(e.deltaY * .0012))); vista.mexeu = true; }, { passive: false });

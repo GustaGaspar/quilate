@@ -455,7 +455,7 @@ function minhaVez() { return !ON || J().uid === eu.uid; }
 if (temMesa) {
   if (Mesa.iniciar()) {
     Object.assign(Mesa.ao, {
-      carta: menuCarta, monte: menuMonte, ficha: clicarFicha, devolver, aviso: avisar,
+      carta: menuCarta, monte: menuMonte, ficha: clicarFicha, devolver, aviso: avisar, olhar: mostrarZoom,
       comprar(nv, j) { const p = J(), c = E.mercado[nv][j]; if (!c) return 'Essa carta já saiu.'; if (!podeComprar(p, c)) return textoFaltas(p, c); comprar('m', nv, j); return ''; },
       reservar(nv, j) { if (J().reservas.length >= 3) return avisar('Você já tem 3 cartas reservadas.'); reservar(nv, j); },
       reservarMonte(nv) { if (J().reservas.length >= 3) return avisar('Você já tem 3 cartas reservadas.'); reservar(nv, -1); }
@@ -463,6 +463,29 @@ if (temMesa) {
   } else $('msg').textContent = 'Seu navegador não abriu o modo 3D.';
 }
 ligarMao();
+// prévia grande da carta sob o mouse (só com mouse; no toque o clique já abre a carta)
+let ratoXY = [0, 0], zoomRel = 0;
+addEventListener('pointermove', e => { ratoXY = [e.clientX, e.clientY]; posZoom(); });
+function posZoom() {
+  const z = $('zoom'), w = z.offsetWidth || 230, h = z.offsetHeight || 320, [x, y] = ratoXY;
+  const lx = x > innerWidth / 2 ? x - w - 28 : x + 28, ly = Math.min(innerHeight - h - 10, Math.max(56, y - h / 2));
+  z.style.transform = `translate(${Math.round(lx)}px,${Math.round(ly)}px)`;
+}
+function acharCarta(id) {
+  for (const l of E.mercado) for (const c of l) if (c && c.id === id) return c;
+  for (const p of E.jog) for (const c of (p.compradas || [])) if (c.id === id) return c;
+  return null;
+}
+function mostrarZoom(v) {
+  const z = $('zoom'); clearTimeout(zoomRel);
+  if (!v || !E || !matchMedia('(hover:hover)').matches) { z.classList.remove('on'); return; }
+  let src = null;
+  if (v.tipo === 'carta') { const c = acharCarta(v.id); if (c) src = Arte.cartaGrande(c); }
+  else { const n = E.patronos.concat(...E.jog.map(p => p.patronos)).find(n => Arte.chavePatrono(n) === v.ch); if (n) src = Arte.patronoMini(n); }
+  if (!src) { z.classList.remove('on'); return; }
+  // pequena espera para não piscar ao passar o mouse por cima
+  zoomRel = setTimeout(() => { z.querySelector('img').src = src; z.classList.toggle('pat', v.tipo === 'patrono'); posZoom(); z.classList.add('on'); }, 160);
+}
 $('reacoes').innerHTML = REACOES.map(e => `<button onclick="reagir('${e}')">${e}</button>`).join('');
 if (typeof Som !== 'undefined' && $('bSom')) $('bSom').textContent = Som.mudo ? 'Som: não' : 'Som: sim';
 const p0 = new URLSearchParams(location.search).get('sala') || localStorage.getItem('quilate.sala');

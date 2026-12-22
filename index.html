@@ -58,6 +58,8 @@ body.arrastaCarta #mao::before{content:'Solte aqui para reservar';position:absol
 .dica{background:var(--vidro);backdrop-filter:blur(8px);border:1px solid var(--borda);border-radius:20px;padding:7px 15px;font-size:14px;color:var(--sub);display:flex;gap:4px;align-items:center}
 .dica img{width:28px;height:28px}
 .dica.aviso{color:var(--ouro);border-color:var(--ouro)}
+#zoom{position:fixed;left:0;top:0;width:230px;z-index:6;pointer-events:none;opacity:0;transition:opacity .18s;filter:drop-shadow(0 12px 28px rgba(0,0,0,.75))}
+#zoom.on{opacity:1}#zoom img{width:100%;display:block;border-radius:14px}#zoom.pat{width:170px}
 #fundo{position:fixed;inset:0;background:rgba(6,4,10,.58);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .28s;z-index:9;padding:12px}
 #fundo.on{opacity:1;pointer-events:auto}
 #caixa{background:rgba(30,22,42,.94);backdrop-filter:blur(12px);border:1px solid var(--borda);border-radius:16px;padding:20px 22px;min-width:290px;max-width:560px;max-height:96vh;overflow:auto;text-align:center;box-shadow:0 18px 60px rgba(0,0,0,.6);transform:scale(.96);transition:transform .28s}
@@ -107,11 +109,12 @@ select,input{font:inherit;background:#2c2438;color:var(--txt);border:1px solid v
 <div id="reacoes"></div>
 <div id="faixa"></div>
 <div id="aviso"></div>
+<div id="zoom"><img alt=""></div>
 <div id="fundo"><div id="caixa"></div></div>
-<script src="lib/three.min.js?v=5"></script>
-<script src="sons.js?v=5"></script>
-<script src="arte.js?v=5"></script>
-<script src="mesa3d.js?v=5"></script>
-<script src="jogo.js?v=5"></script>
+<script src="lib/three.min.js?v=6"></script>
+<script src="sons.js?v=6"></script>
+<script src="arte.js?v=6"></script>
+<script src="mesa3d.js?v=6"></script>
+<script src="jogo.js?v=6"></script>
 </body>
 </html>
