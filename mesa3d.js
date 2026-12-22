@@ -378,6 +378,13 @@ const Mesa = (() => {
     });
     caixaMesa = b;
   }
+  // enquadra o centro da mesa e a sua área; as dos adversários podem passar da borda (têm plaquinha)
+  function foco() {
+    if (!lugares[eu]) return caixaMesa;
+    let b = meio().slice();
+    for (const lx of [ZONA[0], ZONA[1]]) for (const lz of [ZONA[2], ZONA[3] + .1]) { const p = mundo(eu, lx, lz); b = [Math.min(b[0], p.x), Math.max(b[1], p.x), Math.min(b[2], p.z), Math.max(b[3], p.z)]; }
+    return b;
+  }
   function areaLivre() {
     const tp = document.getElementById('topo'), topo = tp ? tp.getBoundingClientRect() : { bottom: 0 }, baixo = retrato ? 120 : 44;
     const y = topo.bottom + (retrato ? 100 : 0);
@@ -393,7 +400,7 @@ const Mesa = (() => {
       if (mudou && estado) { const E = estado; jogoId = null; atualizar(E, { sel, ativo, descartar, pode, eu, mao }); return; }
       calcularCaixa(); reposicionar(); posicoesFixas();
     }
-    const [x0, x1, z0, z1] = caixaMesa.map((v, i) => v + (i % 2 ? .15 : -.15)), centro = V((x0 + x1) / 2, 0, (z0 + z1) / 2), p = V();
+    const [x0, x1, z0, z1] = foco().map((v, i) => v + (i % 2 ? .15 : -.15)), centro = V((x0 + x1) / 2, 0, (z0 + z1) / 2), p = V();
     const pitch = retrato ? 1.12 : 1.02, dir = V(0, Math.sin(pitch), Math.cos(pitch)), L = areaLivre();
     const cx = L.x + L.w / 2, cy = L.y + L.h / 2; let dx = W / 2 - cx, dy = H / 2 - cy;
     const testa = d => {
@@ -561,7 +568,17 @@ const Mesa = (() => {
     if (pg.tipo === 'ficha') {
       // ficha solta fora da pilha do banco = escolhida
       const perto = noPlano(cx, cy, 0), longe = !perto || perto.distanceTo(pBanco(ORD.indexOf(pg.cor))) > .55;
-      cancelarPega(); if (longe) ao.ficha(pg.cor); return;
+      const c = pg.cor, n0 = sel.filter(x => x === c).length;
+      // arrastar só escolhe (não desfaz uma escolha como o clique)
+      const dupla = sel.length === 1 && sel[0] === c && estado && estado.banco[c] >= 4;
+      if (longe && (!sel.includes(c) || dupla)) ao.ficha(c);
+      const n1 = sel.filter(x => x === c).length, pl = st.pilhas[c];
+      if (n1 > n0 && pl.length >= n1) {
+        // a ficha da pilha que vira a escolhida nasce onde você soltou e desliza para a sua área
+        const f = pl[pl.length - n1]; cancelar(f); f.position.copy(pg.temp.position);
+        pega = null; dicaArrasto(false); descartar_(pg.temp); return;
+      }
+      cancelarPega(); return;
     }
     if (pg.tipo === 'monte') { if (mao_ || zona) { const t = pg.temp; pega = null; dicaArrasto(false); descartar_(t); ao.reservarMonte(pg.g.userData.nv); } else cancelarPega(); return; }
     if (zona) { const err = ao.comprar(pg.nv, pg.j); if (err) { cancelarPega(); ao.aviso(err); } else { pega = null; dicaArrasto(false); pg.g.rotation.x = 0; } return; }
