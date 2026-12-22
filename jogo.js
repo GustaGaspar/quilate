@@ -475,7 +475,8 @@ function desenharConta() {
   const c = $('conta'); if (!c) return;
   if (!db) { c.innerHTML = '<small>Conectando…</small>'; return; }
   if (!eu) { c.innerHTML = '<button class="pri" onclick="entrarGoogle()">Entrar com Google</button><small>Precisa entrar para jogar online e aparecer no ranking.</small>'; return; }
-  const p = CONTA.perfil || {};
+  const p = CONTA.perfil || {}, sn = $('sNome');
+  if (sn && sn.value === 'Sala de Jogador') sn.value = 'Sala de ' + meuNome();
   c.innerHTML = `<span class="av" style="background:#e8b93a">${esc(meuNome().charAt(0).toUpperCase())}</span><b>${esc(meuNome())}</b>${liga(p.pontos)}<span class="pts">${p.pontos || 1000}</span><button onclick="trocarNome()">Trocar nome</button>`;
 }
 function trocarNome() {
@@ -587,7 +588,7 @@ async function criarSala(o) {
   o = o || {};
   try {
     await conectar(); if (!eu) return;
-    const cod = o.cod || novoCodigo(), nome = o.rapida ? 'Partida rápida' : (limparNome($('sNome') && $('sNome').value) || 'Sala de ' + meuNome()).slice(0, 24);
+    const cod = o.cod || novoCodigo(), nome = o.rapida ? 'Partida rápida' : (String(($('sNome') && $('sNome').value) || '').replace(/[<>]/g, '').trim() || 'Sala de ' + meuNome()).slice(0, 24);
     const senha = o.rapida ? '' : (($('sSenha') && $('sSenha').value) || '').trim().slice(0, 12), pub = !o.rapida && (!$('sPub') || $('sPub').checked);
     const sala = { host: eu.uid, nome, bots: 0, t: TS(), lugares: { [eu.uid]: { nome: meuNome(), t: Date.now() } } };
     if (senha) sala.senha = senha;
@@ -773,7 +774,8 @@ async function registrarDuelo() {
   } catch (e) { /* tenta de novo ao abrir o jogo */ }
 }
 const resultado = e => { const v = vencedores(e); return { f: v.length === 1 ? e.jog[v[0]].uid : 'E', h: e.jog.map(p => p.pts).join('x') + (e.desistiu != null ? 'd' : e.perdeuTempo != null ? 't' : '') }; };
-function fimOnline() { if (E.rapida && E.canal) acertarDuelo(E.canal, resultado(E)); }
+const acertando = new Set();
+function fimOnline() { if (E.rapida && E.canal && !acertando.has(E.canal)) { acertando.add(E.canal); acertarDuelo(E.canal, resultado(E)); } }
 function falarPontos(t) { const p = $('fimPts'); if (p) p.textContent = t; }
 async function acertarDuelo(C, res) {
   try {
@@ -868,3 +870,5 @@ if (typeof Som !== 'undefined' && $('bSom')) $('bSom').textContent = Som.mudo ? 
 const p0 = new URLSearchParams(location.search).get('sala') || localStorage.getItem('quilate.sala');
 if (p0 && /^[A-Z0-9]{1,8}$/.test(p0)) { telaInicio(); abrir(`<h3>Voltar para a sala ${p0}?</h3><div class="op"><button class="pri" onclick="entrarSala('${p0}')">Entrar</button><button onclick="sairOnline()">Não</button></div><p id="oErro" class="erro"></p>`); }
 else telaInicio();
+// partida rápida que ficou sem acertar os pontos: conecta sozinho para resolver
+if (Object.keys(lerPend()).length) conectar().catch(() => { });
