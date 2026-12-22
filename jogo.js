@@ -35,7 +35,7 @@ function novoJogo(config) {
   E = {
     id: novoId(), decks, mercado: decks.map(d => d.splice(0, 4)), banco: { w: qt, u: qt, g: qt, r: qt, k: qt, o: 5 },
     patronos: embaralhar(gerarPatronos()).slice(0, n + 1),
-    jog: config.map(c => ({ nome: c.nome, bot: c.bot, uid: c.uid || null, fichas: { w: 0, u: 0, g: 0, r: 0, k: 0, o: 0 }, bonus: { w: 0, u: 0, g: 0, r: 0, k: 0 }, cartas: 0, reservas: [], patronos: [], pts: 0 })),
+    jog: config.map(c => ({ nome: c.nome, bot: c.bot, uid: c.uid || null, fichas: { w: 0, u: 0, g: 0, r: 0, k: 0, o: 0 }, bonus: { w: 0, u: 0, g: 0, r: 0, k: 0 }, cartas: 0, compradas: [], reservas: [], patronos: [], pts: 0 })),
     vez: 0, ult: 0, fase: 'acao', ultimaRodada: false, fim: false
   };
   sel = []; fechar(); desenhar(); proximo();
@@ -80,6 +80,7 @@ function pagar(p, c) {
     p.fichas.o -= dev; E.banco.o += dev;
   }
   p.bonus[c.cor]++; p.pts += c.pt; p.cartas++;
+  (p.compradas = p.compradas || []).push({ id: c.id, nivel: c.nivel, cor: c.cor, pt: c.pt, custo: c.custo });
 }
 function comprar(origem, i, j) {
   const p = J(); let c; E.ult = E.vez;
@@ -132,14 +133,26 @@ function fimTurno() {
   E.vez = (E.vez + 1) % E.jog.length; desenhar(); proximo();
 }
 function terminar() { E.fim = true; desenhar(); mostrarFim(); }
+// fim: os pontos de cada um são contados um a um, e só depois aparece quem venceu
 function mostrarFim() {
   fimMostrado = true;
   const ord = [...E.jog].sort((a, b) => b.pts - a.pts || a.cartas - b.cartas);
   const v = ord.filter(p => p.pts === ord[0].pts && p.cartas === ord[0].cartas);
-  if (typeof Som !== 'undefined') Som.vitoria();
-  abrir(`<h2>${v.length > 1 ? 'Empate entre ' + v.map(p => esc(p.nome)).join(' e ') : esc(v[0].nome) + ' venceu!'}</h2>
-  ${ord.map((p, i) => `<div class="placar"><span>${i + 1}º ${esc(p.nome)}</span><b>${p.pts} pts</b><small>${p.cartas} ${p.cartas === 1 ? 'carta' : 'cartas'}</small></div>`).join('')}
-  <div class="op"><button class="pri" onclick="ON?sairOnline():telaInicio()">${ON ? 'Sair da sala' : 'Jogar de novo'}</button><button onclick="fechar()">Ver mesa</button></div>`);
+  abrir(`<h2 id="fimTit">Contando os pontos…</h2>
+  ${ord.map((p, i) => `<div class="placar" id="fl${i}"><span>${i + 1}º ${esc(p.nome)}</span><b id="fp${i}">0</b><small>${p.cartas} ${p.cartas === 1 ? 'carta' : 'cartas'} · ${p.patronos.length} patrono${p.patronos.length === 1 ? '' : 's'}</small></div>`).join('')}
+  <div class="op revela" id="fimOp"><button class="pri" onclick="ON?sairOnline():telaInicio()">${ON ? 'Sair da sala' : 'Jogar de novo'}</button><button onclick="fechar()">Ver mesa</button></div>`);
+  let t = 300;
+  ord.forEach((p, i) => {
+    const passo = Math.max(45, Math.min(110, 1400 / Math.max(1, p.pts)));
+    for (let n = 1; n <= p.pts; n++) setTimeout(() => { const el = $('fp' + i); if (el) { el.textContent = n; Som.tique(n); } }, t += passo);
+    t += 250;
+  });
+  setTimeout(() => {
+    const tit = $('fimTit'); if (!tit) return;
+    tit.textContent = v.length > 1 ? 'Empate entre ' + v.map(p => p.nome).join(' e ') : v[0].nome + ' venceu!';
+    v.forEach(w => { const el = $('fl' + ord.indexOf(w)); if (el) el.classList.add('venceu'); });
+    $('fimOp').classList.add('on'); Som.vitoria();
+  }, t + 200);
 }
 function proximo() {
   if (E.fim) return;
@@ -188,34 +201,111 @@ function vejo(q, qi) {
   if (ON) return q.uid === eu.uid;
   return !q.bot && (E.jog.filter(x => !x.bot).length === 1 || qi === E.vez);
 }
-function htmlJogador(q, qi, humano) {
-  const vez = qi === E.vez && !E.fim, desc = vez && E.fase === 'descartar' && !q.bot && minhaVez(), ver = vejo(q, qi);
-  const res = q.reservas.map((c, i) => {
-    const img = c.oculta && !ver ? Arte.versoMini(c.nivel - 1) : Arte.cartaMini(c), pode = vez && humano;
-    return `<img class="mini ${pode ? 'clic' : ''} ${pode && podeComprar(q, c) ? 'pode' : ''}" src="${img}" ${pode ? `onclick="menuReserva(${i})"` : ''} title="Carta reservada">`;
+// quem está olhando a mesa (fica embaixo, perto da câmera) e de quem é a mão de reservas mostrada
+let maoLocal = 0, cer = null;
+function quemOlha() {
+  if (ON) return Math.max(0, E.jog.findIndex(p => p.uid === eu.uid));
+  const h = E.jog.findIndex(p => !p.bot); return h < 0 ? 0 : h;
+}
+function donoMao() {
+  if (ON) return quemOlha();
+  if (!J().bot) maoLocal = E.vez;
+  if (E.jog[maoLocal] && E.jog[maoLocal].bot) maoLocal = quemOlha();
+  return maoLocal;
+}
+const CORES_AV = ['#e8b93a', '#5aa0ff', '#3fcf86', '#ff6b6b'];
+function htmlPlaca(q, qi, olha) {
+  const vez = qi === E.vez && !E.fim;
+  return `<div class="placa ${qi === olha ? 'minha' : ''} ${vez ? 'vez' : ''}" id="placa${qi}">
+    <span class="av" style="background:${CORES_AV[qi % 4]}">${esc((q.nome || '?').trim().charAt(0).toUpperCase())}</span>
+    <span class="nm"><b>${esc(q.nome)}${q.bot ? ' <small>bot</small>' : ''}</b><small>${q.cartas} ${q.cartas === 1 ? 'carta' : 'cartas'} · ${totalFichas(q)}/10 fichas${q.patronos.length ? ' · ' + q.patronos.length + ' patrono' + (q.patronos.length > 1 ? 's' : '') : ''}</small></span>
+    <span class="pts">${q.pts}</span></div>`;
+}
+// mão de reservas em leque, embaixo da tela
+function htmlMao(q, qi, ativa) {
+  const ver = vejo(q, qi), n = q.reservas.length;
+  return q.reservas.map((c, i) => {
+    const img = c.oculta && !ver ? Arte.versoMini(c.nivel - 1) : Arte.cartaMini(c), pd = ativa && podeComprar(q, c);
+    const ang = (i - (n - 1) / 2) * 9, y = Math.abs(i - (n - 1) / 2) * 8;
+    return `<img class="cm ${ativa ? 'clic' : ''} ${pd ? 'pode' : ''}" data-i="${i}" src="${img}" style="--r:${ang}deg;--y:${y}px" draggable="false" title="${pd ? 'Dá para comprar: arraste para a mesa ou clique' : 'Carta reservada'}">`;
   }).join('');
-  return `<div class="jog ${vez ? 'vez' : ''}" id="jog${qi}">
-    <div class="cab"><b>${esc(q.nome)}${q.bot ? ' <small>bot</small>' : ''}</b><span class="nc" title="Cartas compradas">${q.cartas} ${q.cartas === 1 ? 'carta' : 'cartas'}</span><span class="pts">${q.pts}</span></div>
-    <div class="rec">${[...CORES, 'o'].map(c => `<div class="col">
-      ${c !== 'o' ? `<div class="bn ${q.bonus[c] ? '' : 'zero'}" style="background-image:url(${Arte.icone(c)})" title="Bônus de ${NOME[c]}"><i>${q.bonus[c]}</i></div>` : '<div class="bn nada"></div>'}
-      <div class="fx ${q.fichas[c] ? '' : 'zero'} ${desc && q.fichas[c] ? 'clic' : ''}" style="background-image:url(${Arte.iconeFicha(c)})" ${desc ? `onclick="devolver('${c}')"` : ''} title="Fichas de ${NOME[c]}"><i>${q.fichas[c]}</i></div></div>`).join('')}
-      <div class="tot">${totalFichas(q)}<small>/10</small></div></div>
-    ${res || q.patronos.length ? `<div class="res">${res}${q.patronos.map(n => `<img class="mini pat" src="${Arte.patronoMini(n)}" title="Patrono (+${n.pt})">`).join('')}</div>` : ''}
-  </div>`;
 }
 function desenhar() {
-  if (!E) { $('lado').innerHTML = ''; $('acoes').innerHTML = ''; return; }
+  if (!E || !E.jog.length) { $('placas').innerHTML = ''; $('acoes').innerHTML = ''; $('mao').innerHTML = ''; if (temMesa) Mesa.atualizar(E); return; }
   const p = J(), meu = !p.bot && minhaVez() && !E.fim, humano = meu && E.fase === 'acao' && !bloqueio;
-  $('lado').innerHTML = E.jog.map((q, qi) => htmlJogador(q, qi, humano)).join('');
+  const olha = quemOlha(), dono = donoMao();
+  $('placas').innerHTML = E.jog.map((q, qi) => htmlPlaca(q, qi, olha)).join('');
+  $('mao').innerHTML = htmlMao(E.jog[dono], dono, humano && dono === E.vez);
   let a = '';
   if (humano) {
     const v = validarSel(sel);
-    a = sel.length ? `<span class="dica">${sel.map(c => `<img src="${Arte.iconeFicha(c)}">`).join('')}</span><button class="pri" ${v.ok ? '' : 'disabled'} onclick="confirmarFichas()">Pegar fichas</button><button onclick="sel=[];desenhar()">Limpar</button>`
-      : temAcao(p) ? `<span class="dica">Sua vez: clique nas fichas, numa carta ou num monte.</span>` : `<span class="dica">Sem jogadas possíveis.</span><button class="pri" onclick="passar()">Passar</button>`;
-  } else if (meu && E.fase === 'descartar') a = `<span class="dica aviso">Você tem ${totalFichas(p)} fichas. Devolva ${totalFichas(p) - 10}: clique nas suas fichas no painel.</span>`;
+    a = sel.length ? `<span class="dica">${sel.map(c => `<img src="${Arte.iconeFicha(c)}">`).join('')}</span><button class="pri" ${v.ok ? '' : 'disabled'} onclick="confirmarFichas()">Pegar fichas</button><button onclick="sel=[];desenhar()">Devolver</button>`
+      : temAcao(p) ? `<span class="dica">${E.jog.filter(x => !x.bot).length > 1 && !ON ? '<b>' + esc(p.nome) + '</b>: ' : 'Sua vez: '}pegue fichas ou arraste uma carta para a sua área (comprar) ou para a mão (reservar).</span>` : `<span class="dica">Sem jogadas possíveis.</span><button class="pri" onclick="passar()">Passar</button>`;
+  } else if (meu && E.fase === 'descartar') a = `<span class="dica aviso">Você tem ${totalFichas(p)} fichas. Devolva ${totalFichas(p) - 10}: clique nas suas fichas que estão pulando na mesa.</span>`;
+  else if (!E.fim) a = `<span class="dica">Vez de <b>${esc(p.nome)}</b>…</span>`;
   $('acoes').innerHTML = a;
-  if (temMesa) Mesa.atualizar(E, { sel, ativo: humano, pode: new Set(humano ? E.mercado.flat().filter(c => c && podeComprar(p, c)).map(c => c.id) : []) });
+  cerimonias();
+  if (temMesa) Mesa.atualizar(E, { sel, ativo: humano, descartar: meu && E.fase === 'descartar', eu: olha, mao: dono, pode: new Set(humano ? E.mercado.flat().filter(c => c && podeComprar(p, c)).map(c => c.id) : []) });
   enviar();
+}
+// momentos com cerimônia: última rodada e visita de patrono (vale também para o que chega do online)
+function cerimonias() {
+  const agora = { id: E.id, ult: E.ultimaRodada, pats: E.jog.map(p => p.patronos.length) };
+  if (cer && cer.id === E.id) {
+    E.jog.forEach((p, i) => { if (agora.pats[i] > (cer.pats[i] || 0)) setTimeout(() => faixa(`Um patrono visitou ${p.nome}`, '+3 pontos'), 700); });
+    if (agora.ult && !cer.ult) setTimeout(() => { faixa('Última rodada!', 'Alguém chegou a 15 pontos. Todos jogam até o fim desta volta.'); Som.ultima(); }, 400);
+  }
+  cer = agora;
+}
+let filaFaixa = Promise.resolve();
+function faixa(titulo, sub) {
+  filaFaixa = filaFaixa.then(() => new Promise(ok => {
+    const f = $('faixa'); f.innerHTML = `<b>${esc(titulo)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}`;
+    f.classList.add('on'); setTimeout(() => { f.classList.remove('on'); setTimeout(ok, 450); }, 2300);
+  }));
+}
+let avisoRel = 0;
+function avisar(t) { const a = $('aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(avisoRel); avisoRel = setTimeout(() => a.classList.remove('on'), 2600); }
+function textoFaltas(p, c) {
+  const f = CORES.map(k => [k, Math.max(0, (c.custo[k] || 0) - p.bonus[k] - p.fichas[k])]).filter(x => x[1]);
+  let ouro = p.fichas.o;
+  const resto = f.map(([k, n]) => { const u = Math.min(ouro, n); ouro -= u; return [k, n - u]; }).filter(x => x[1]);
+  return resto.length ? 'Ainda faltam ' + resto.map(([k, n]) => `${n} ${NOME[k]}`).join(', ') + '.' : '';
+}
+// arrastar da mão de reservas para a mesa = comprar
+function ligarMao() {
+  let pg = null;
+  $('mao').addEventListener('pointerdown', e => {
+    const img = e.target.closest('.cm.clic'); if (!img) return;
+    pg = { img, i: +img.dataset.i, x: e.clientX, y: e.clientY, mov: false }; img.setPointerCapture(e.pointerId);
+  });
+  $('mao').addEventListener('pointermove', e => {
+    if (!pg) return;
+    const dx = e.clientX - pg.x, dy = e.clientY - pg.y;
+    if (!pg.mov && Math.hypot(dx, dy) > 8) { pg.mov = true; pg.img.classList.add('voando'); }
+    if (pg.mov) pg.img.style.translate = `${dx}px ${dy}px`;
+  });
+  const fim = e => {
+    if (!pg) return; const g = pg; pg = null;
+    g.img.classList.remove('voando'); g.img.style.translate = '';
+    if (!g.mov) return menuReserva(g.i);
+    if (e.clientY < innerHeight - 190) { const p = J(), c = p.reservas[g.i]; if (c && !podeComprar(p, c)) avisar(textoFaltas(p, c)); else comprar('r', g.i); }
+  };
+  $('mao').addEventListener('pointerup', fim); $('mao').addEventListener('pointercancel', fim);
+}
+// reações rápidas (aparecem em cima da plaquinha de quem mandou)
+const REACOES = ['👍', '👏', '😮', '😅', '🔥', '🤝'];
+let ultimaReacao = 0;
+function reagir(e) {
+  if (!E || !E.jog.length || Date.now() - ultimaReacao < 1200) return; ultimaReacao = Date.now();
+  if (ON) ON.ref.child('rx').set({ u: eu.uid, e, t: firebase.database.ServerValue.TIMESTAMP }).catch(() => { });
+  else mostrarReacao(quemOlha(), e);
+}
+function mostrarReacao(i, e) {
+  const pl = $('placa' + i); if (!pl || !REACOES.includes(e)) return;
+  const r = pl.getBoundingClientRect(), b = document.createElement('div');
+  b.className = 'bolha'; b.textContent = e; b.style.left = (r.left + r.width / 2) + 'px'; b.style.top = r.top + 'px';
+  document.body.appendChild(b); Som.reacao(); setTimeout(() => b.remove(), 2200);
 }
 function faltas(p, c) {
   const f = CORES.map(k => [k, Math.max(0, (c.custo[k] || 0) - p.bonus[k] - p.fichas[k])]).filter(x => x[1]);
@@ -246,7 +336,7 @@ function anunciar(t, soMsg) { $('msg').textContent = t; if (!soMsg) desenhar(); 
 function alternarSom() { $('bSom').textContent = Som.alternar() ? 'Som: não' : 'Som: sim'; }
 
 function telaInicio() {
-  E = null; sel = []; desenhar(); $('msg').textContent = '';
+  E = null; sel = []; cer = null; desenhar(); $('msg').textContent = '';
   if (temMesa) Mesa.atualizar(VIT = VIT || vitrine());
   abrir(`<h2 class="logo">QUILATE</h2><p class="sub">Junte gemas, compre minas, ateliês e palácios e atraia patronos. Quem chegar a 15 pontos encerra a rodada.</p>
   ${[0, 1, 2, 3].map(i => `<label>Jogador ${i + 1}: <input id="n${i}" value="${['Você', 'Ana', 'Leo', 'Rui'][i]}" size="10" maxlength="14">
@@ -325,6 +415,7 @@ function abrirSala(cod) {
     const s = sn.val(); if (!s || !ON) return;
     ON.host = s.host === eu.uid; ON.sala = s;
     if (!s.estado) return desenharSala();
+    if (s.rx && s.rx.t !== ON.rx && E) { ON.rx = s.rx.t; const i = E.jog.findIndex(p => p.uid === s.rx.u); if (i >= 0 && Date.now() - s.rx.t < 8000) mostrarReacao(i, s.rx.e); }
     if (s.estado === ultimoTxt) return;
     ultimoTxt = s.estado; recebendo = true; E = JSON.parse(s.estado); sel = [];
     if ($('lobby')) fechar();
@@ -362,9 +453,17 @@ function minhaVez() { return !ON || J().uid === eu.uid; }
 
 // ----- começo -----
 if (temMesa) {
-  if (Mesa.iniciar()) { Mesa.ao.carta = menuCarta; Mesa.ao.monte = menuMonte; Mesa.ao.ficha = clicarFicha; }
-  else $('msg').textContent = 'Seu navegador não abriu o modo 3D.';
+  if (Mesa.iniciar()) {
+    Object.assign(Mesa.ao, {
+      carta: menuCarta, monte: menuMonte, ficha: clicarFicha, devolver, aviso: avisar,
+      comprar(nv, j) { const p = J(), c = E.mercado[nv][j]; if (!c) return 'Essa carta já saiu.'; if (!podeComprar(p, c)) return textoFaltas(p, c); comprar('m', nv, j); return ''; },
+      reservar(nv, j) { if (J().reservas.length >= 3) return avisar('Você já tem 3 cartas reservadas.'); reservar(nv, j); },
+      reservarMonte(nv) { if (J().reservas.length >= 3) return avisar('Você já tem 3 cartas reservadas.'); reservar(nv, -1); }
+    });
+  } else $('msg').textContent = 'Seu navegador não abriu o modo 3D.';
 }
+ligarMao();
+$('reacoes').innerHTML = REACOES.map(e => `<button onclick="reagir('${e}')">${e}</button>`).join('');
 if (typeof Som !== 'undefined' && $('bSom')) $('bSom').textContent = Som.mudo ? 'Som: não' : 'Som: sim';
 const p0 = new URLSearchParams(location.search).get('sala') || localStorage.getItem('quilate.sala');
 if (p0 && /^[A-Z0-9]{1,8}$/.test(p0)) { telaInicio(); abrir(`<h3>Voltar para a sala ${p0}?</h3><div class="op"><button class="pri" onclick="entrarSala('${p0}')">Entrar</button><button onclick="sairOnline()">Não</button></div><p id="oErro" class="erro"></p>`); }

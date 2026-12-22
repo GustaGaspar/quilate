@@ -20,32 +20,40 @@ button.pri:hover:not(:disabled){background:linear-gradient(180deg,#ffd96a,#e3ae2
 #topo h1{margin:0;font:700 21px Georgia,serif;letter-spacing:5px;background:linear-gradient(180deg,#ffe9a0,#d39a1e);-webkit-background-clip:text;background-clip:text;color:transparent}
 #msg{flex:1;color:var(--sub);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #topo button{padding:6px 12px;font-size:13px}
-#lado{position:fixed;top:56px;right:10px;bottom:10px;width:330px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;z-index:2;pointer-events:none;scrollbar-width:thin}
-.jog{pointer-events:auto;background:var(--vidro);backdrop-filter:blur(9px);border:1px solid var(--borda);border-radius:13px;padding:9px 11px;transition:border-color .35s,box-shadow .35s;animation:surge .4s}
-.jog.vez{border-color:var(--ouro);box-shadow:0 0 18px rgba(232,185,58,.35)}
-.cab{display:flex;align-items:center;gap:8px;margin-bottom:7px}
-.cab b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cab small{color:var(--sub);font-weight:400}
-.nc{color:var(--sub);font-size:12px}
-.pts{font:700 24px Georgia,serif;color:var(--ouro);min-width:28px;text-align:right}
-.rec{display:flex;gap:6px;align-items:flex-end}
-.col{display:flex;flex-direction:column;gap:4px;align-items:center}
-.bn,.fx{width:38px;height:38px;background-size:contain;background-repeat:no-repeat;background-position:center;position:relative;transition:opacity .3s,filter .3s}
-.fx{width:34px;height:34px;border-radius:50%}
-.bn.nada{visibility:hidden}
-.zero{opacity:.22;filter:grayscale(.7)}
-.bn i,.fx i{position:absolute;right:-4px;bottom:-4px;min-width:18px;height:18px;border-radius:9px;background:#120c1b;border:1px solid var(--borda);font:700 12px/16px "Segoe UI",sans-serif;text-align:center;color:#fff;padding:0 3px}
-.zero i{visibility:hidden}
-.fx.clic{cursor:pointer;box-shadow:0 0 0 2px var(--ouro),0 0 12px rgba(232,185,58,.7)}
-.tot{margin-left:auto;font:700 17px Georgia,serif;color:var(--txt)}
-.tot small{font-size:11px;color:var(--sub)}
-.res{display:flex;gap:6px;margin-top:9px;align-items:center;flex-wrap:wrap}
-.mini{height:74px;border-radius:6px;box-shadow:0 2px 6px rgba(0,0,0,.6);animation:surge .4s}
-.mini.pat{height:44px;border-radius:5px}
-.mini.clic{cursor:pointer;transition:transform .15s}
-.mini.clic:hover{transform:translateY(-3px)}
-.mini.pode{box-shadow:0 0 0 2px var(--ouro),0 0 12px rgba(232,185,58,.7)}
-#acoes{position:fixed;left:0;right:350px;bottom:14px;display:flex;justify-content:center;align-items:center;gap:9px;z-index:2;pointer-events:none;min-height:42px}
+/* plaquinhas dos jogadores: a sua fica no canto; as dos outros acompanham a área deles na mesa */
+#placas{position:fixed;inset:0;pointer-events:none;z-index:2}
+.placa{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;background:var(--vidro);backdrop-filter:blur(8px);border:1px solid var(--borda);border-radius:30px;padding:4px 12px 4px 4px;white-space:nowrap;transition:border-color .35s,box-shadow .35s,opacity .3s;animation:surge .4s}
+.placa.minha{left:12px;top:auto;bottom:12px;transform:none!important}
+.placa.vez{border-color:var(--ouro);box-shadow:0 0 16px rgba(232,185,58,.5)}
+.av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 16px Georgia,serif;color:#1a1020;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+.nm{display:flex;flex-direction:column;line-height:1.15}
+.nm b{font-size:14px}.nm b small{color:var(--sub);font-weight:400}
+.nm>small{font-size:11px;color:var(--sub)}
+.placa .pts{font:700 22px Georgia,serif;color:var(--ouro);min-width:26px;text-align:right}
+/* mão de reservas em leque */
+#mao{position:fixed;left:50%;bottom:-34px;transform:translateX(-50%);display:flex;justify-content:center;z-index:3;height:150px;align-items:flex-end;pointer-events:none}
+#mao .cm{width:98px;margin:0 -14px;border-radius:9px;box-shadow:0 8px 20px rgba(0,0,0,.7);transform:translateY(var(--y)) rotate(var(--r));transform-origin:50% 120%;transition:transform .2s,box-shadow .2s,filter .2s;pointer-events:auto;animation:surgeMao .45s;touch-action:none;user-select:none}
+#mao .cm.clic{cursor:grab}
+#mao .cm:hover{transform:translateY(-26px) rotate(0) scale(1.08);z-index:2}
+#mao .cm.pode{box-shadow:0 0 0 3px #ffe58a,0 0 22px 6px rgba(255,200,80,.75);animation:surgeMao .45s,pulso 1.6s infinite}
+#mao .cm.voando{transition:none;transform:scale(1.1);z-index:3;cursor:grabbing}
+body.arrastaCarta #mao::before{content:'Solte aqui para reservar';position:absolute;bottom:52px;left:50%;transform:translateX(-50%);white-space:nowrap;background:rgba(232,185,58,.92);color:#2a1d00;font-weight:600;padding:7px 16px;border-radius:20px;animation:surge .2s}
+@keyframes surgeMao{from{opacity:0;transform:translateY(60px)}}
+@keyframes pulso{50%{box-shadow:0 0 0 3px #fff3b0,0 0 34px 10px rgba(255,210,90,.95)}}
+#reacoes{position:fixed;right:10px;bottom:12px;display:flex;gap:4px;z-index:3}
+#reacoes button{padding:5px 7px;font-size:18px;line-height:1;border-radius:50%;background:var(--vidro)}
+.bolha{position:fixed;z-index:8;font-size:34px;pointer-events:none;transform:translate(-50%,-100%);animation:bolha 2.2s ease-out forwards}
+@keyframes bolha{0%{opacity:0;transform:translate(-50%,-60%) scale(.5)}15%{opacity:1;transform:translate(-50%,-110%) scale(1.15)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-190%) scale(1)}}
+#faixa{position:fixed;left:0;right:0;top:32%;z-index:7;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px;background:linear-gradient(90deg,transparent,rgba(20,12,30,.88) 20%,rgba(20,12,30,.88) 80%,transparent);opacity:0;transform:scaleY(.6);transition:opacity .4s,transform .4s}
+#faixa.on{opacity:1;transform:none}
+#faixa b{font:700 34px Georgia,serif;letter-spacing:2px;background:linear-gradient(180deg,#fff0b0,#e0a52a);-webkit-background-clip:text;background-clip:text;color:transparent}
+#faixa small{color:var(--txt);font-size:15px}
+#aviso{position:fixed;left:50%;top:64px;transform:translate(-50%,-10px);z-index:8;background:rgba(80,20,30,.92);border:1px solid #c0505a;border-radius:20px;padding:8px 18px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s}
+#aviso.on{opacity:1;transform:translate(-50%,0)}
+.placar.venceu{background:rgba(232,185,58,.18);border-radius:8px;animation:surge .4s}
+.placar b{font:700 20px Georgia,serif;min-width:34px;text-align:right}
+.revela{opacity:0;transition:opacity .5s}.revela.on{opacity:1}
+#acoes{position:fixed;left:0;right:0;bottom:132px;display:flex;justify-content:center;align-items:center;gap:9px;z-index:2;pointer-events:none;min-height:42px}
 #acoes>*{pointer-events:auto;animation:surge .25s}
 .dica{background:var(--vidro);backdrop-filter:blur(8px);border:1px solid var(--borda);border-radius:20px;padding:7px 15px;font-size:14px;color:var(--sub);display:flex;gap:4px;align-items:center}
 .dica img{width:28px;height:28px}
@@ -71,28 +79,39 @@ label{display:block;margin:7px 0}
 select,input{font:inherit;background:#2c2438;color:var(--txt);border:1px solid var(--borda);border-radius:7px;padding:5px 8px}
 #regras{text-align:left;font-size:14px;line-height:1.5;max-height:60vh;overflow:auto}
 @keyframes surge{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-/* celular / tela em pé: painéis embaixo, em faixa que rola para o lado */
+/* celular / tela em pé */
 @media (max-width:760px),(max-aspect-ratio:1/1){
-  #lado{top:auto;left:0;right:0;bottom:0;width:auto;height:172px;flex-direction:row;padding:6px;overflow-x:auto;overflow-y:hidden}
-  .jog{min-width:322px;height:100%}
-  .mini{height:46px}.mini.pat{height:32px}
-  #acoes{right:0;bottom:176px}
-  #msg{font-size:12px}
+  #acoes{bottom:150px;padding:0 8px}
+  .dica{font-size:12px}
+  #msg{display:none}
+  #topo{gap:6px;padding:0 8px}
   #topo h1{font-size:17px;letter-spacing:3px}
+  #topo button{padding:5px 8px;font-size:12px}
+  #mao .cm{width:78px}
+  .placa{padding:3px 9px 3px 3px;gap:6px}.av{width:28px;height:28px;font-size:14px}.nm b{font-size:12px}.nm>small{font-size:10px}.placa .pts{font-size:18px}
+  .placa.minha{bottom:auto;top:56px;left:8px}
+  #reacoes{bottom:auto;top:56px;right:6px;flex-direction:row}
+  .placa:not(.minha) .nm>small{display:none}
+  #reacoes button{font-size:15px}
+  #faixa b{font-size:26px}
 }
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
 <div id="vinheta"></div>
-<div id="topo"><h1>QUILATE</h1><div id="msg"></div><button id="bSom" onclick="alternarSom()">Som</button><button onclick="mostrarRegras()">Regras</button><button onclick="ON?sairOnline():telaInicio()">Novo jogo</button></div>
-<div id="lado"></div>
+<div id="topo"><h1>QUILATE</h1><div id="msg"></div><button onclick="Mesa.centrar()" title="Volta a câmera para o lugar (ou clique duas vezes na mesa)">Centralizar</button><button id="bSom" onclick="alternarSom()">Som</button><button onclick="mostrarRegras()">Regras</button><button onclick="ON?sairOnline():telaInicio()">Novo jogo</button></div>
+<div id="placas"></div>
 <div id="acoes"></div>
+<div id="mao"></div>
+<div id="reacoes"></div>
+<div id="faixa"></div>
+<div id="aviso"></div>
 <div id="fundo"><div id="caixa"></div></div>
-<script src="lib/three.min.js?v=3"></script>
-<script src="sons.js?v=3"></script>
-<script src="arte.js?v=3"></script>
-<script src="mesa3d.js?v=3"></script>
-<script src="jogo.js?v=3"></script>
+<script src="lib/three.min.js?v=5"></script>
+<script src="sons.js?v=5"></script>
+<script src="arte.js?v=5"></script>
+<script src="mesa3d.js?v=5"></script>
+<script src="jogo.js?v=5"></script>
 </body>
 </html>

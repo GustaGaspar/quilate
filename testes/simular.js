@@ -1,12 +1,12 @@
 // Simula partidas só de bots para conferir as regras. Rodar: node testes/simular.js
 const fs = require('fs'), path = require('path');
 const js = fs.readFileSync(path.join(__dirname, '..', 'jogo.js'), 'utf8');
-const el = () => ({ innerHTML: '', textContent: '', value: '', classList: { add() { }, remove() { } } }), els = {};
+const el = () => ({ innerHTML: '', textContent: '', value: '', classList: { add() { }, remove() { }, toggle() { } }, addEventListener() { }, getBoundingClientRect() { return {}; } }), els = {};
 global.document = { getElementById: id => els[id] || (els[id] = el()) };
 global.location = { search: '', origin: '', pathname: '' };
 global.localStorage = { getItem() { return null; }, setItem() { }, removeItem() { } };
 global.history = { replaceState() { } };
-global.Arte = new Proxy({}, { get: () => () => '' });
+global.Arte = new Proxy({}, { get: () => () => '' }); global.Som = new Proxy({}, { get: () => () => { } });
 const fila = []; global.setTimeout = f => fila.push(f);
 let falhou = false;
 for (const N of [2, 3, 4]) {
