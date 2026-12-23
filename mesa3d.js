@@ -690,7 +690,7 @@ const Mesa = (() => {
     cam = new T.PerspectiveCamera(30, 1, .5, 200);
     // luz de luminária sobre a mesa (poça de luz quente) + ambiente fraco
     cena.add(new T.HemisphereLight(0xffe7c8, 0x1a1020, .9));
-    const lamp = new T.SpotLight(0xffe2b8, 900, 60, .78, .55, 1.6); lamp.position.set(0, 20, 3); lamp.target.position.set(0, 0, 0);
+    const lamp = new T.SpotLight(0xffe2b8, 760, 60, .78, .55, 1.6); lamp.position.set(0, 20, 3); lamp.target.position.set(0, 0, 0);
     lamp.castShadow = true; lamp.shadow.mapSize.set(1024, 1024); lamp.shadow.bias = -.0006; lamp.shadow.camera.near = 8; lamp.shadow.camera.far = 40;
     cena.add(lamp, lamp.target);
     fogo = new T.PointLight(0xff8a3a, 60, 45); fogo.position.set(16, 4, -10); cena.add(fogo);
@@ -705,9 +705,9 @@ const Mesa = (() => {
     G.foil = [0, 1, 2].map(() => { const t = tex(Arte.foil()); t.wrapS = t.wrapT = T.ClampToEdgeWrapping; return t; });
     for (const c of ORD) {
       const lado = texDe('l' + c, () => Arte.fichaLado(c));
-      // fichas foscas: sem reflexo da luminária, a cor aparece sempre igual
-      const fosco = o => new T.MeshLambertMaterial(o);
-      mats[c] = [fosco({ map: lado }), fosco({ map: texDe('f' + c, () => Arte.fichaTopo(c)) }), fosco({ color: Arte.PAL[c].escuro })];
+      // fichas não dependem da luz: a cor é a do desenho em qualquer lugar da mesa (embaixo da luminária ela estourava para o branco)
+      const fixa = o => new T.MeshBasicMaterial(Object.assign({ toneMapped: false }, o));
+      mats[c] = [fixa({ map: lado, color: 0xb8b8b8 }), fixa({ map: texDe('f' + c, () => Arte.fichaTopo(c)) }), fixa({ color: Arte.PAL[c].escuro })];
       st.pilhas[c] = []; st.numF[c] = plano(.3, .3, null); numero(st.numF[c], 0);
     }
     const tb = texDe('brilho', Arte.brilhoCarta), ta = texDe('aro', Arte.aroCarta), tmc = texDe('marca', () => Arte.marca(200, 280));
