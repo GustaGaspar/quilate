@@ -687,7 +687,9 @@ const Mesa = (() => {
     G.foil = [0, 1, 2].map(() => { const t = tex(Arte.foil()); t.wrapS = t.wrapT = T.ClampToEdgeWrapping; return t; });
     for (const c of ORD) {
       const lado = texDe('l' + c, () => Arte.fichaLado(c));
-      mats[c] = [mat({ map: lado, roughness: .5 }), mat({ map: texDe('f' + c, () => Arte.fichaTopo(c)), roughness: .42 }), mat({ color: Arte.PAL[c].escuro, roughness: .6 })];
+      // fichas foscas: sem reflexo da luminária, a cor aparece sempre igual
+      const fosco = o => new T.MeshLambertMaterial(o);
+      mats[c] = [fosco({ map: lado }), fosco({ map: texDe('f' + c, () => Arte.fichaTopo(c)) }), fosco({ color: Arte.PAL[c].escuro })];
       st.pilhas[c] = []; st.numF[c] = plano(.3, .3, null); numero(st.numF[c], 0);
     }
     const tb = texDe('brilho', Arte.brilhoCarta), ta = texDe('aro', Arte.aroCarta), tmc = texDe('marca', () => Arte.marca(200, 280));
