@@ -433,9 +433,11 @@ const Arte = (() => {
     for (let i = 0; i < 520; i++) { const y = R() * S; x.strokeStyle = R() < .5 ? `rgba(0,0,0,${.05 + R() * .12})` : `rgba(190,130,80,${.03 + R() * .07})`; x.lineWidth = 1 + R() * 3; x.beginPath(); x.moveTo(0, y); x.bezierCurveTo(S * .3, y + (R() - .5) * 26, S * .7, y + (R() - .5) * 26, S, y); x.stroke(); }
     return cv;
   }
-  function veludo() {
+  const FELTROS = { roxo: ['#3a2a52', '#1b1229'], verde: ['#1f4a34', '#0c2218'], azul: ['#22355a', '#0e1830'], vinho: ['#5a2230', '#2a0c14'], noite: ['#26262e', '#0c0c10'] };
+  function veludo(k = 'roxo') {
     const S = 1024, [cv, x] = tela(S, S), R = rng('veludo');
-    const g = x.createRadialGradient(S / 2, S / 2, 60, S / 2, S / 2, S * .72); g.addColorStop(0, '#3a2a52'); g.addColorStop(1, '#1b1229'); x.fillStyle = g; x.fillRect(0, 0, S, S);
+    const [c0, c1] = FELTROS[k] || FELTROS.roxo;
+    const g = x.createRadialGradient(S / 2, S / 2, 60, S / 2, S / 2, S * .72); g.addColorStop(0, c0); g.addColorStop(1, c1); x.fillStyle = g; x.fillRect(0, 0, S, S);
     for (let i = 0; i < 26000; i++) { x.fillStyle = R() < .5 ? 'rgba(255,255,255,.028)' : 'rgba(0,0,0,.06)'; x.fillRect(R() * S, R() * S, 2, 2); }
     return cv;
   }
@@ -525,5 +527,5 @@ const Arte = (() => {
 
   // versão menor da carta (cartas compradas, longe da câmera)
   const cartaPeq = c => { const [cv, x] = tela(256, 358); x.drawImage(carta(c), 0, 0, 256, 358); return cv; };
-  return { PAL, CORES, carta, cartaPeq, verso, patrono, chavePatrono, fichaTopo, fichaLado, madeira, veludo, brilhoCarta, aroCarta, foil, zonaBrilho, sala, marca, numero, icone, iconeFicha, cartaMini, cartaGrande, versoMini, patronoMini };
+  return { FELTROS, PAL, CORES, carta, cartaPeq, verso, patrono, chavePatrono, fichaTopo, fichaLado, madeira, veludo, brilhoCarta, aroCarta, foil, zonaBrilho, sala, marca, numero, icone, iconeFicha, cartaMini, cartaGrande, versoMini, patronoMini };
 })();

@@ -116,6 +116,21 @@ select,input{font:inherit;background:#2c2438;color:var(--txt);border:1px solid v
   #reacoes button{font-size:15px}
   #faixa b{font-size:26px}
 }
+.placa.perto{border-color:#ff7a6a;animation:perto 1.6s ease-in-out infinite}
+@keyframes perto{50%{box-shadow:0 0 14px rgba(255,110,90,.55)}}
+.placa .coroa{font-size:15px;margin-right:-4px}
+.placa .pts.pula{animation:pula .3s}@keyframes pula{50%{transform:scale(1.35);color:#fff3c0}}
+.ganho{position:fixed;z-index:9;font:700 22px Georgia,serif;color:#ffe08a;text-shadow:0 2px 6px #000;pointer-events:none;animation:ganho 1.6s ease-out forwards}
+@keyframes ganho{0%{opacity:0;transform:translateY(0)}15%{opacity:1}100%{opacity:0;transform:translateY(-46px)}}
+#tut{position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:6;max-width:min(560px,92vw);background:rgba(30,20,48,.94);border:1px solid var(--ouro);border-radius:14px;padding:10px 16px;font-size:15px;text-align:center;opacity:0;pointer-events:none;transition:opacity .4s}
+#tut.on{opacity:1}#tut b{color:var(--ouro)}
+.resumo{text-align:left;margin:8px 0;font-size:14px}.resumo summary{cursor:pointer;color:var(--ouro)}.resumo ol{margin:6px 0;padding-left:20px}.resumo small{color:var(--sub);margin-right:6px}
+.conqs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;text-align:left;margin-bottom:10px}
+.conq{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:10px;background:rgba(0,0,0,.22);opacity:.45;transition:opacity .3s}.conq.tem{opacity:1;border:1px solid rgba(232,185,58,.5)}
+.conq>span{font-size:24px}.conq b{flex:1;display:flex;flex-direction:column}.conq small{color:var(--sub);font-weight:400}
+.feltros{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:8px}.feltros button{display:flex;align-items:center;gap:6px}.feltros button.on{border-color:var(--ouro)}
+.feltros i{width:16px;height:16px;border-radius:50%;border:1px solid rgba(255,255,255,.3)}
+@media(max-width:760px){#tut{top:auto;bottom:150px;font-size:13px}}
 </style>
 </head>
 <body>
@@ -128,13 +143,14 @@ select,input{font:inherit;background:#2c2438;color:var(--txt);border:1px solid v
 <div id="reacoes"></div>
 <div id="faixa"></div>
 <div id="aviso"></div>
+<div id="tut"></div>
 <div id="zoom"><img alt=""></div>
 <div id="fundo"><div id="caixa"></div></div>
 <script src="lib/three.min.js?v=8"></script>
-<script src="sons.js?v=9"></script>
-<script src="arte.js?v=10"></script>
-<script src="mesa3d.js?v=16"></script>
-<script src="jogo.js?v=9"></script>
+<script src="sons.js?v=10"></script>
+<script src="arte.js?v=11"></script>
+<script src="mesa3d.js?v=17"></script>
+<script src="jogo.js?v=10"></script>
 <script src="chat.js?v=1"></script>
 </body>
 </html>

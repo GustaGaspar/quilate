@@ -2,8 +2,8 @@
 // Também confere que refazer as jogadas gravadas (como no online) chega exatamente no mesmo estado.
 const fs = require('fs'), path = require('path');
 const js = fs.readFileSync(path.join(__dirname, '..', 'jogo.js'), 'utf8');
-const el = () => ({ innerHTML: '', textContent: '', value: '', style: {}, classList: { add() { }, remove() { }, toggle() { } }, addEventListener() { }, querySelector() { return el(); }, getBoundingClientRect() { return {}; } }), els = {};
-global.document = { getElementById: id => els[id] || (els[id] = el()), querySelectorAll: () => [] };
+const el = () => ({ innerHTML: '', textContent: '', value: '', style: {}, classList: { add() { }, remove() { }, toggle() { } }, addEventListener() { }, remove() { }, querySelector() { return el(); }, getBoundingClientRect() { return {}; } }), els = {};
+global.document = { getElementById: id => els[id] || (els[id] = el()), querySelectorAll: () => [], createElement: () => el(), body: { appendChild() { } } };
 global.location = { search: '', origin: '', pathname: '' };
 global.localStorage = { getItem() { return null; }, setItem() { }, removeItem() { } };
 global.history = { replaceState() { } };

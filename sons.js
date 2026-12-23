@@ -57,7 +57,11 @@ const Som = (() => {
     try { g.gain.cancelScheduledValues(ctx.currentTime); g.gain.setValueAtTime(g.gain.value, ctx.currentTime); g.gain.linearRampToValueAtTime(0, ctx.currentTime + .6); } catch (e) { /* já parou */ }
   }
   return {
-    ficha() { ruido(.05, 3200, 4, .3); nota(1900, .06, .04); },
+    // cada cor de gema tem um tom próprio
+    ficha(c) { const f = { w: 2093, u: 1760, g: 1568, r: 1319, k: 1047, o: 2349 }[c] || 1900; ruido(.05, 3200, 4, .3); nota(f, .09, .045); },
+    compra(pt) { nota(784, .25, .05); nota(988, .3, .045, .06); if (pt) nota(1319, .45, .05, .12); },
+    perigo() { nota(392, .35, .07); nota(370, .5, .07, .22); },
+    conquista() { [784, 988, 1175, 1568].forEach((f, i) => nota(f, .5, .06, i * .08)); },
     carta() { ruido(.17, 1100, .8, .2); },
     embaralhar() { for (let i = 0; i < 14; i++) ruido(.04, 1500 + Math.random() * 900, 1.5, .12, i * .045); },
     patrono() { [660, 880, 1320].forEach((f, i) => nota(f, .55, .07, i * .09)); },

@@ -25,7 +25,8 @@ const Mesa = (() => {
     return L;
   }
   const esc = i => lugares[i] ? lugares[i].e : 1;
-  let R3, cena, cam, dom, G = {}, mats = {}, W = 1, H = 1, retrato = false, tapete, filete, marcador, luzMarc, zonaVis;
+  let R3, cena, cam, dom, G = {}, mats = {}, W = 1, H = 1, retrato = false, tapete, filete, marcador, luzMarc, zonaVis, fogo, poeira, feltro = 'roxo';
+  const faiscas = [];
   const raio = new T.Raycaster(), rato = new T.Vector2(-9, -9);
   let jogoId = null, nPat = 0, tweens = [], ativo = false, descartar = false, sobre = null, sel = [], pode = new Set(), estado = null, ant = null;
   let lugares = [], eu = 0, mao = -1, caixaMesa = [-3.2, 3.2, -4, 4];
@@ -122,6 +123,16 @@ const Mesa = (() => {
     cancelar(g);
     const s0 = g.scale.x;
     g.userData.tw = tween(300, 0, k => { if (ficha) g.scale.setScalar(Math.max(.01, s0 * (1 - k))); else opac(g, 1 - k); }, () => descartar_(g));
+  }
+  // faíscas curtas quando uma carta ou patrono chega (some com fade)
+  function brilhar(p, cor = 0xffd770, n = 22) {
+    if (!R3) return;
+    const pos = new Float32Array(n * 3), vel = [];
+    for (let i = 0; i < n; i++) { pos.set([p.x, p.y + .1, p.z], i * 3); const a = Math.random() * Math.PI * 2, r = .6 + Math.random() * 1.2; vel.push([Math.cos(a) * r, 1.2 + Math.random() * 1.6, Math.sin(a) * r]); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3));
+    const pt = new T.Points(g, new T.PointsMaterial({ color: cor, size: .09, transparent: true, opacity: .9, depthWrite: false }));
+    cena.add(pt);
+    tween(750, 0, k => { const d = .016; for (let i = 0; i < n; i++) { const v = vel[i]; v[1] -= 4 * d; pos[i * 3] += v[0] * d; pos[i * 3 + 1] = Math.max(.02, pos[i * 3 + 1] + v[1] * d); pos[i * 3 + 2] += v[2] * d; } g.attributes.position.needsUpdate = true; pt.material.opacity = .9 * (1 - k); }, () => { cena.remove(pt); g.dispose(); pt.material.dispose(); });
   }
   // ponto na mesa embaixo do centro da tela de baixo (onde fica a mão)
   function pontoMao(y = 1.4) {
@@ -245,7 +256,7 @@ const Mesa = (() => {
     while (p.length < n) {
       const f = novaFicha(c), i = p.length; p.push(f);
       f.position.copy(de || casaBanco(c, i, f).add(V(0, 2 + i * .12, 0))); f.scale.setScalar(de ? 1 : .01);
-      mover(f, casaBanco(c, i, f), { atraso: atraso + i * 50, escala: 1, arco: de ? .7 : 0, dur: 460, quica: true, fim: () => Som.ficha() });
+      mover(f, casaBanco(c, i, f), { atraso: atraso + i * 50, escala: 1, arco: de ? .7 : 0, dur: 460, quica: true, fim: () => Som.ficha(c) });
     }
   }
   // embaralha os montes (as metades se separam e se juntam)
@@ -294,7 +305,7 @@ const Mesa = (() => {
   function levarCartaZona(g, i, c, atraso) {
     const z = st.zonas[i]; z.cols[c.cor].push(g); const k = z.cols[c.cor].length - 1, ps = poseCol(i, c.cor, k, g);
     g.userData.nv = null; g.rotation.x = 0; g.userData.m.position.y = 0; g.userData.m.rotation.x = 0;
-    mover(g, ps.p, { atraso, rotY: ps.ry, rotZ: 0, escala: ZS * esc(i), arco: 1, dur: 680, quica: true, inicio: () => { opac(g, 1); Som.carta(); }, fim: () => cartaPequena(g) });
+    mover(g, ps.p, { atraso, rotY: ps.ry, rotZ: 0, escala: ZS * esc(i), arco: 1, dur: 680, quica: true, inicio: () => { opac(g, 1); Som.carta(); }, fim: () => { cartaPequena(g); brilhar(g.position); Som.compra(c.pt); } });
   }
   function difere(E) {
     const A = ant, n = E.jog.length, achados = new Set();
@@ -305,7 +316,7 @@ const Mesa = (() => {
       const i = E.jog.findIndex(q => q.patronos.some(x => Arte.chavePatrono(x) === ch)); if (i < 0) { sumir(p.g); return; }
       const z = st.zonas[i]; z.pats.push(p.g); const k = z.pats.length - 1;
       Som.patrono();
-      mover(p.g, V(0, 2.6, .5), { dur: 750, escala: 2.2, rotY: p.g.rotation.y + Math.PI * 2, arco: .4, fim: () => tween(700, 0, () => { }, () => mover(p.g, zPat(i, k), { dur: 750, escala: ZP * esc(i), rotY: lugares[i].a, arco: .6, quica: true })) });
+      mover(p.g, V(0, 2.6, .5), { dur: 750, escala: 2.2, rotY: p.g.rotation.y + Math.PI * 2, arco: .4, fim: () => tween(700, 0, () => { }, () => mover(p.g, zPat(i, k), { dur: 750, escala: ZP * esc(i), rotY: lugares[i].a, arco: .6, quica: true, fim: () => brilhar(p.g.position, 0xfff0b0, 34) })) });
     });
     // mercado: carta que saiu foi comprada ou reservada por alguém
     for (let nv = 0; nv < 3; nv++) {
@@ -360,7 +371,7 @@ const Mesa = (() => {
         const f = pf.pop() || novaFicha(c); pd.push(f); const pos = pd.length - 1;
         const alvo = de === 'b' ? casaBanco(c, pos, f) : poseFichaZ(de, c, pos);
         f.userData.lev = 0;
-        mover(f, alvo, { atraso: k++ * 90, escala: de === 'b' ? 1 : ZF * esc(de), arco: 1.1, dur: 620, quica: true, fim: () => Som.ficha() });
+        mover(f, alvo, { atraso: k++ * 90, escala: de === 'b' ? 1 : ZF * esc(de), arco: 1.1, dur: 620, quica: true, fim: () => Som.ficha(c) });
         if (--fontes[0][1] === 0) fontes.shift(); if (--destinos[0][1] === 0) destinos.shift();
       }
       numero(st.numF[c], E.banco[c]);
@@ -448,7 +459,7 @@ const Mesa = (() => {
   function reposicionar() {
     const [x0, x1, z0, z1] = caixaMesa, m = .35, w = x1 - x0 + m * 2, h = z1 - z0 + m * 2;
     if (tapete) { cena.remove(tapete, filete); tapete.geometry.dispose(); filete.geometry.dispose(); }
-    const tv = texDe('veludo', Arte.veludo); tv.wrapS = tv.wrapT = T.RepeatWrapping; tv.repeat.set(w / 9, h / 9);
+    const tv = texDe('veludo' + feltro, () => Arte.veludo(feltro)); tv.wrapS = tv.wrapT = T.RepeatWrapping; tv.repeat.set(w / 9, h / 9);
     tapete = new T.Mesh(face(w, h, .6).rotateX(-Math.PI / 2), mat({ map: tv, roughness: .95 }));
     filete = new T.Mesh(face(w + .18, h + .18, .68).rotateX(-Math.PI / 2), mat({ color: 0xc89b3c, roughness: .35, metalness: .7 }));
     tapete.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2); filete.position.set((x0 + x1) / 2, -.004, (z0 + z1) / 2); tapete.receiveShadow = true;
@@ -606,6 +617,8 @@ const Mesa = (() => {
       t.passo(Math.min(1, k)); if (k >= 1) { tweens.splice(i, 1); if (t.fim) t.fim(); }
     }
     const s = agora / 1000;
+    if (fogo) fogo.intensity = 60 + Math.sin(s * 7.3) * 6 + Math.sin(s * 13.1) * 4 + Math.sin(s * 2.1) * 5;
+    if (poeira) { poeira.rotation.y = s * .012; poeira.position.y = Math.sin(s * .25) * .3; }
     // câmera desliza até o que o jogador pediu
     const a = vista.alvo; vista.yaw += (a.yaw - vista.yaw) * .15; vista.pitch += (a.pitch - vista.pitch) * .15; vista.zoom += (a.zoom - vista.zoom) * .15; vista.pan.lerp(a.pan, .15);
     porCamera();
@@ -652,7 +665,8 @@ const Mesa = (() => {
   function iniciar() {
     dom = document.getElementById('gl');
     try { R3 = new T.WebGLRenderer({ canvas: dom, antialias: true }); } catch (e) { R3 = null; return false; }
-    R3.setPixelRatio(Math.min(Math.max(devicePixelRatio || 1, 1.5), 2)); // um pouco acima da tela deixa o texto das cartas mais nítido R3.shadowMap.enabled = true; R3.shadowMap.type = T.PCFSoftShadowMap;
+    R3.setPixelRatio(Math.min(Math.max(devicePixelRatio || 1, 1.5), 2)); // um pouco acima da tela deixa o texto das cartas mais nítido
+    R3.shadowMap.enabled = true; R3.shadowMap.type = T.PCFSoftShadowMap;
     R3.toneMapping = T.ACESFilmicToneMapping; R3.toneMappingExposure = .95;
     cena = new T.Scene(); cena.background = new T.Color(0x0b0810); cena.fog = new T.Fog(0x120a0c, 30, 70);
     cam = new T.PerspectiveCamera(30, 1, .5, 200);
@@ -661,7 +675,7 @@ const Mesa = (() => {
     const lamp = new T.SpotLight(0xffe2b8, 900, 60, .78, .55, 1.6); lamp.position.set(0, 20, 3); lamp.target.position.set(0, 0, 0);
     lamp.castShadow = true; lamp.shadow.mapSize.set(2048, 2048); lamp.shadow.bias = -.0004; lamp.shadow.radius = 4; lamp.shadow.camera.near = 8; lamp.shadow.camera.far = 40;
     cena.add(lamp, lamp.target);
-    const fogo = new T.PointLight(0xff8a3a, 60, 45); fogo.position.set(16, 4, -10); cena.add(fogo);
+    fogo = new T.PointLight(0xff8a3a, 60, 45); fogo.position.set(16, 4, -10); cena.add(fogo);
     // chão de madeira e o cômodo desfocado em volta
     const tm = texDe('madeira', Arte.madeira); tm.wrapS = tm.wrapT = T.RepeatWrapping; tm.repeat.set(8, 8);
     const chao = new T.Mesh(new T.PlaneGeometry(140, 140).rotateX(-Math.PI / 2), mat({ map: tm, roughness: .7 })); chao.position.y = -.012; chao.receiveShadow = true; cena.add(chao);
@@ -695,6 +709,10 @@ const Mesa = (() => {
     marcador.add(base, haste, gema, luzMarc); marcador.visible = false; cena.add(marcador);
     zonaVis = new T.Mesh(new T.PlaneGeometry(ZONA[1] - ZONA[0] + .4, ZONA[3] - ZONA[2] + .4).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: texDe('zona', () => Arte.zonaBrilho(720, 380)), transparent: true, depthWrite: false, opacity: 0 }));
     cena.add(zonaVis);
+    // poeirinha flutuando na luz da luminária
+    const np = 140, pp = new Float32Array(np * 3); for (let i = 0; i < np; i++) { pp[i * 3] = (Math.random() - .5) * 16; pp[i * 3 + 1] = .5 + Math.random() * 7; pp[i * 3 + 2] = (Math.random() - .5) * 12; }
+    const gp = new T.BufferGeometry(); gp.setAttribute('position', new T.BufferAttribute(pp, 3));
+    poeira = new T.Points(gp, new T.PointsMaterial({ color: 0xffe2b0, size: .045, transparent: true, opacity: .22, depthWrite: false })); cena.add(poeira);
     dom.addEventListener('pointerdown', baixar);
     dom.addEventListener('pointermove', mexer);
     dom.addEventListener('pointerup', soltar);
@@ -708,5 +726,6 @@ const Mesa = (() => {
     return true;
   }
 
-  return { iniciar, atualizar, ajustar, centrar, ao };
+  function trocarFeltro(k) { feltro = k; if (R3 && tapete) reposicionar(); }
+  return { iniciar, atualizar, ajustar, centrar, ao, trocarFeltro };
 })();

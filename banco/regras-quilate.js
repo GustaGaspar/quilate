@@ -73,7 +73,14 @@ const duelos = { '$canal': { '.read': 'auth != null', '.validate': '$canal.match
   pago: { '.write': W1, '.validate': 'newData.val() === true' },
   '$o': { '.validate': false } } } };
 
+// desafio diário: cada um grava só o próprio resultado, e só se melhorar
+const diario = { '.read': true, '$dia': { '.validate': '$dia.matches(/^[0-9]{8}$/)', '.indexOn': ['r'], '$uid': {
+  '.write': dono + " && (!data.exists() || newData.child('r').val() < data.child('r').val())",
+  '.validate': "newData.hasChildren(['nome', 'r', 't'])",
+  nome: str(16), r: { '.validate': 'newData.isNumber() && newData.val() >= 1 && newData.val() <= 99' }, t: { '.validate': 'newData.val() === now' },
+  '$o': { '.validate': false } } } };
+
 const linha = '"quilate": ' + JSON.stringify(quilate) + ', "quilateSalas": ' + JSON.stringify(salas) + ', "quilateFila": ' + JSON.stringify(fila) +
-  ', "quilateUsuarios": ' + JSON.stringify(usuarios) + ', "quilateDuelos": ' + JSON.stringify(duelos);
+  ', "quilateUsuarios": ' + JSON.stringify(usuarios) + ', "quilateDuelos": ' + JSON.stringify(duelos) + ', "quilateDiario": ' + JSON.stringify(diario);
 require('fs').writeFileSync(__dirname + '/regras-linha.txt', linha);
 console.log('ok', linha.length);
