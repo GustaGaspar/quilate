@@ -26,7 +26,7 @@ const Mesa = (() => {
   }
   const esc = i => lugares[i] ? lugares[i].e : 1;
   let R3, cena, cam, dom, G = {}, mats = {}, W = 1, H = 1, retrato = false, tapete, filete, marcador, luzMarc, zonaVis, fogo, poeira, feltro = 'roxo';
-  const faiscas = [];
+  const faiscas = [], qual = { pr: 1, ult: 0, soma: 0, n: 0, quadro: 0 }, posPlaca = {};
   const raio = new T.Raycaster(), rato = new T.Vector2(-9, -9);
   let jogoId = null, nPat = 0, tweens = [], ativo = false, descartar = false, sobre = null, sel = [], pode = new Set(), estado = null, ant = null;
   let lugares = [], eu = 0, mao = -1, caixaMesa = [-3.2, 3.2, -4, 4];
@@ -41,7 +41,9 @@ const Mesa = (() => {
   const tremor = (id, k) => { const r = semente(id + k); return [(r() - .5) * .05, (r() - .5) * .03, (r() - .5) * .03]; };
   function tex(cv) { const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = R3.capabilities.getMaxAnisotropy(); return t; }
   function texDe(ch, fn) { if (!texs.has(ch)) texs.set(ch, tex(fn())); return texs.get(ch); }
-  const mat = o => new T.MeshStandardMaterial(o);
+  // papel, madeira e feltro foscos: sem reflexo e mais leves de desenhar
+  const mat = o => { const { roughness, metalness, ...r } = o; return new T.MeshLambertMaterial(r); };
+  const metal = o => new T.MeshStandardMaterial(o);
   const V = (x, y, z) => new T.Vector3(x, y, z);
   function forma(w, h, r) {
     const s = new T.Shape(), a = -w / 2, b = -h / 2;
@@ -461,7 +463,7 @@ const Mesa = (() => {
     if (tapete) { cena.remove(tapete, filete); tapete.geometry.dispose(); filete.geometry.dispose(); }
     const tv = texDe('veludo' + feltro, () => Arte.veludo(feltro)); tv.wrapS = tv.wrapT = T.RepeatWrapping; tv.repeat.set(w / 9, h / 9);
     tapete = new T.Mesh(face(w, h, .6).rotateX(-Math.PI / 2), mat({ map: tv, roughness: .95 }));
-    filete = new T.Mesh(face(w + .18, h + .18, .68).rotateX(-Math.PI / 2), mat({ color: 0xc89b3c, roughness: .35, metalness: .7 }));
+    filete = new T.Mesh(face(w + .18, h + .18, .68).rotateX(-Math.PI / 2), metal({ color: 0xc89b3c, roughness: .55, metalness: .6 }));
     tapete.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2); filete.position.set((x0 + x1) / 2, -.004, (z0 + z1) / 2); tapete.receiveShadow = true;
     cena.add(tapete, filete);
   }
@@ -611,6 +613,17 @@ const Mesa = (() => {
   // ---------- laço ----------
   function quadro(agora) {
     requestAnimationFrame(quadro);
+    // se estiver travando, baixa a resolução aos poucos e, por último, desliga as sombras
+    if (qual.ult) { qual.soma += Math.min(100, agora - qual.ult); qual.n++; }
+    qual.ult = agora;
+    if (qual.n >= 120) {
+      const media = qual.soma / qual.n; qual.soma = qual.n = 0;
+      if (media > 24) {
+        if (qual.pr > 1) { qual.pr = Math.max(1, qual.pr - .25); R3.setPixelRatio(qual.pr); ajustar(); }
+        else if (R3.shadowMap.enabled) { R3.shadowMap.enabled = false; cena.traverse(m => { if (m.material) m.material.needsUpdate = true; }); }
+      }
+    }
+    const mexendo = tweens.length > 0 || ativo || !!pega || descartar;
     for (let i = tweens.length - 1; i >= 0; i--) {
       const t = tweens[i]; if (t.morto) { tweens.splice(i, 1); continue; }
       const k = (agora - t.t0) / t.dur; if (k < 0) continue;
@@ -652,28 +665,33 @@ const Mesa = (() => {
     // plaquinhas com o nome dos adversários acompanham a área de cada um
     lugares.forEach((L, i) => {
       const el = document.getElementById('placa' + i); if (!el || i === eu) return;
-      const p = zPlaca(i).project(cam), w2 = (el.offsetWidth || 150) / 2, h2 = (el.offsetHeight || 40) / 2;
+      // o tamanho da plaquinha é lido uma vez só (ler a cada quadro trava a página)
+      if (!el._w) { el._w = el.offsetWidth || 150; el._h = el.offsetHeight || 40; }
+      const p = zPlaca(i).project(cam), w2 = el._w / 2, h2 = el._h / 2;
       // presa às bordas da tela, sem cobrir o topo nem a sua placa
       let x = Math.min(W - w2 - 6, Math.max(w2 + 6, (p.x + 1) / 2 * W)), y = Math.min(H - h2 - 60, Math.max(52 + h2, (1 - p.y) / 2 * H));
       // em pé: plaquinhas numa fileira no alto, cada uma em cima da área do seu dono
       if (retrato) y = 112;
-      el.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-50%)`;
+      const tr = `translate(${Math.round(x)}px,${Math.round(y)}px) translate(-50%,-50%)`;
+      if (el._tr !== tr) { el._tr = tr; el.style.transform = tr; }
     });
+    if (R3.shadowMap.enabled && (mexendo || ++qual.quadro % 20 === 0)) R3.shadowMap.needsUpdate = true;
     R3.render(cena, cam);
   }
 
   function iniciar() {
     dom = document.getElementById('gl');
     try { R3 = new T.WebGLRenderer({ canvas: dom, antialias: true }); } catch (e) { R3 = null; return false; }
-    R3.setPixelRatio(Math.min(Math.max(devicePixelRatio || 1, 1.5), 2)); // um pouco acima da tela deixa o texto das cartas mais nítido
-    R3.shadowMap.enabled = true; R3.shadowMap.type = T.PCFSoftShadowMap;
+    qual.pr = Math.min(Math.max(devicePixelRatio || 1, 1.25), 1.5); R3.setPixelRatio(qual.pr);
+    // sombras só são redesenhadas quando algo se mexe
+    R3.shadowMap.enabled = true; R3.shadowMap.type = T.PCFShadowMap; R3.shadowMap.autoUpdate = false;
     R3.toneMapping = T.ACESFilmicToneMapping; R3.toneMappingExposure = .95;
     cena = new T.Scene(); cena.background = new T.Color(0x0b0810); cena.fog = new T.Fog(0x120a0c, 30, 70);
     cam = new T.PerspectiveCamera(30, 1, .5, 200);
     // luz de luminária sobre a mesa (poça de luz quente) + ambiente fraco
     cena.add(new T.HemisphereLight(0xffe7c8, 0x1a1020, .9));
     const lamp = new T.SpotLight(0xffe2b8, 900, 60, .78, .55, 1.6); lamp.position.set(0, 20, 3); lamp.target.position.set(0, 0, 0);
-    lamp.castShadow = true; lamp.shadow.mapSize.set(2048, 2048); lamp.shadow.bias = -.0004; lamp.shadow.radius = 4; lamp.shadow.camera.near = 8; lamp.shadow.camera.far = 40;
+    lamp.castShadow = true; lamp.shadow.mapSize.set(1024, 1024); lamp.shadow.bias = -.0006; lamp.shadow.camera.near = 8; lamp.shadow.camera.far = 40;
     cena.add(lamp, lamp.target);
     fogo = new T.PointLight(0xff8a3a, 60, 45); fogo.position.set(16, 4, -10); cena.add(fogo);
     // chão de madeira e o cômodo desfocado em volta
@@ -703,12 +721,11 @@ const Mesa = (() => {
     retrato = matchMedia('(max-width:760px),(max-aspect-ratio:1/1)').matches; posicoesFixas();
     // marcador de vez: base dourada com uma gema acesa
     marcador = new T.Group();
-    const ouro = mat({ color: 0xd9a52a, metalness: .85, roughness: .3 });
+    const ouro = metal({ color: 0xd9a52a, metalness: .7, roughness: .5 });
     const base = new T.Mesh(new T.CylinderGeometry(.26, .3, .1, 32), ouro); base.position.y = .05; base.castShadow = true;
     const haste = new T.Mesh(new T.CylinderGeometry(.06, .1, .3, 16), ouro); haste.position.y = .22;
-    const gema = new T.Mesh(new T.OctahedronGeometry(.17), new T.MeshStandardMaterial({ color: 0xffd770, emissive: 0xffb030, emissiveIntensity: 1.4, metalness: .2, roughness: .2 })); gema.position.y = .42;
-    luzMarc = new T.PointLight(0xffc860, 4, 3); luzMarc.position.y = .5;
-    marcador.add(base, haste, gema, luzMarc); marcador.visible = false; cena.add(marcador);
+    const gema = new T.Mesh(new T.OctahedronGeometry(.17), new T.MeshStandardMaterial({ color: 0xffd770, emissive: 0xffb030, emissiveIntensity: .5, metalness: .2, roughness: .2 })); gema.position.y = .42;
+    marcador.add(base, haste, gema); marcador.visible = false; cena.add(marcador);
     zonaVis = new T.Mesh(new T.PlaneGeometry(ZONA[1] - ZONA[0] + .4, ZONA[3] - ZONA[2] + .4).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: texDe('zona', () => Arte.zonaBrilho(720, 380)), transparent: true, depthWrite: false, opacity: 0 }));
     cena.add(zonaVis);
     // poeirinha flutuando na luz da luminária
