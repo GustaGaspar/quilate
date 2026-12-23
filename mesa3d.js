@@ -142,8 +142,8 @@ const Mesa = (() => {
       f.userData.tex = t; f.receiveShadow = true; m.add(f); g.userData.frente = f; g.userData.peq = !!peq; g.userData.c = c;
       // nível III: brilho metalizado que passa pela carta
       if (c.nivel === 3) {
-        const fo = new T.Mesh(G.carta.foil, new T.MeshBasicMaterial({ map: G.foil[(c.id.charCodeAt(c.id.length - 1) || 0) % 3], transparent: true, blending: T.AdditiveBlending, depthWrite: false, opacity: .55 }));
-        fo.userData.aditivo = true; fo.userData.op = .55; fo.userData.comum = false; m.add(fo); foils.push(g);
+        const fo = new T.Mesh(G.carta.foil, new T.MeshBasicMaterial({ map: G.foil[(c.id.charCodeAt(c.id.length - 1) || 0) % 3], transparent: true, blending: T.AdditiveBlending, depthWrite: false, opacity: .16 }));
+        fo.userData.aditivo = true; fo.userData.op = .16; fo.userData.comum = false; m.add(fo); foils.push(g);
         f.material.metalness = .25; f.material.roughness = .35;
       }
     }
@@ -615,8 +615,8 @@ const Mesa = (() => {
       if (g && (!pega || pega.g !== g)) { const u = g.userData; u.lev += ((sobre === g ? .16 : pd ? .07 + Math.sin(s * 2.4 + g.position.x) * .02 : 0) - u.lev) * .18; u.m.position.y = u.lev; u.m.rotation.x = -u.lev * .45; }
       sl.op += ((pd ? 1 : 0) - sl.op) * .12;
       if (g) { sl.brilho.position.set(g.position.x, .005, g.position.z); sl.aro.position.set(g.position.x, .01 + (g.userData.lev || 0), g.position.z); sl.aro.rotation.y = sl.brilho.rotation.y = g.rotation.y; }
-      sl.brilho.material.opacity = sl.op * (.75 + .25 * Math.sin(s * 3.2)); sl.brilho.visible = sl.op > .01;
-      sl.aro.material.opacity = sl.op * (.65 + .35 * Math.sin(s * 3.2 + 1)); sl.aro.visible = sl.op > .01;
+      sl.brilho.visible = false;
+      sl.aro.material.opacity = sl.op * (.3 + .12 * Math.sin(s * 3.2 + 1)); sl.aro.visible = sl.op > .01;
     }));
     // fichas escolhidas flutuam acima da pilha; no descarte, as suas fichas pulam para chamar o clique
     // fichas escolhidas (ainda não confirmadas) vão para um cantinho da sua área, flutuando
@@ -653,7 +653,7 @@ const Mesa = (() => {
     dom = document.getElementById('gl');
     try { R3 = new T.WebGLRenderer({ canvas: dom, antialias: true }); } catch (e) { R3 = null; return false; }
     R3.setPixelRatio(Math.min(Math.max(devicePixelRatio || 1, 1.5), 2)); // um pouco acima da tela deixa o texto das cartas mais nítido R3.shadowMap.enabled = true; R3.shadowMap.type = T.PCFSoftShadowMap;
-    R3.toneMapping = T.ACESFilmicToneMapping; R3.toneMappingExposure = 1.1;
+    R3.toneMapping = T.ACESFilmicToneMapping; R3.toneMappingExposure = .95;
     cena = new T.Scene(); cena.background = new T.Color(0x0b0810); cena.fog = new T.Fog(0x120a0c, 30, 70);
     cam = new T.PerspectiveCamera(30, 1, .5, 200);
     // luz de luminária sobre a mesa (poça de luz quente) + ambiente fraco
@@ -680,7 +680,7 @@ const Mesa = (() => {
     for (let nv = 0; nv < 3; nv++) {
       st.slots.push([0, 1, 2, 3].map(j => {
         const m = plano(CW, CH, tmc, { opacity: .45 });
-        return { carta: null, op: 0, marca: m, brilho: plano(CW * 256 / 168 * 1.08, CH * 323 / 235 * 1.06, tb, { blending: T.AdditiveBlending, opacity: 0 }), aro: plano(CW * 256 / 220 * 1.02, CH * 340 / 304 * 1.02, ta, { blending: T.AdditiveBlending, opacity: 0 }) };
+        return { carta: null, op: 0, marca: m, brilho: plano(CW * 256 / 168 * 1.08, CH * 323 / 235 * 1.06, tb, { blending: T.AdditiveBlending, opacity: 0 }), aro: plano(CW * 256 / 220 * 1.02, CH * 340 / 304 * 1.02, ta, { opacity: 0 }) };
       }));
       st.numM.push(plano(.27, .27, null)); st.montes.push(novoMonte(nv)); defineMonte(nv, 0, false);
     }

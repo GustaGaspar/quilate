@@ -448,7 +448,7 @@ const Arte = (() => {
   // contorno dourado fino que corre em volta da carta comprável
   function aroCarta() {
     const [cv, x] = tela(256, 340);
-    rr(x, 18, 18, 220, 304, 22); x.lineWidth = 9; x.shadowColor = '#fff0b0'; x.shadowBlur = 16; x.strokeStyle = '#ffe58a'; x.stroke(); x.stroke();
+    rr(x, 18, 18, 220, 304, 22); x.lineWidth = 9; x.shadowColor = '#fff0b0'; x.shadowBlur = 0; x.strokeStyle = '#ffe58a'; x.stroke();
     return cv;
   }
   // brilho metalizado das cartas de nível III (faixa diagonal que passa)

@@ -382,7 +382,8 @@ function menuReserva(i) {
 function abrir(h) { $('caixa').innerHTML = h; $('fundo').classList.add('on'); }
 function fechar() { $('fundo').classList.remove('on'); }
 function anunciar(t, soMsg) { $('msg').textContent = t; if (!soMsg) desenhar(); }
-function alternarSom() { $('bSom').textContent = Som.alternar() ? 'Som: não' : 'Som: sim'; }
+function alternarSom() { $('bSom').textContent = Som.alternar() ? 'Efeitos: não' : 'Efeitos: sim'; }
+function alternarMusica() { $('bMus').textContent = Som.alternarMusica() ? 'Música: não' : 'Música: sim'; }
 
 function telaInicio() {
   E = null; sel = []; cer = null; desenhar(); $('msg').textContent = '';
@@ -624,6 +625,7 @@ function abrirSala(cod, publica) {
   pararAba(); sairFila();
   if (ON) desligarSala();
   ON = { cod, ref: db.ref('quilate/' + cod), host: false, sala: {}, sessao: 0, jogo: false, publica, ouvintes: [] };
+  Chat.ligar(cod);
   fimMostrado = false; VIT = null;
   localStorage.setItem('quilate.sala', cod); history.replaceState(null, '', '?sala=' + cod);
   const ouvir = (k, fn) => { const r = ON.ref.child(k); r.on('value', fn); ON.ouvintes.push(r); };
@@ -728,7 +730,7 @@ function mandarAcao(a) {
   if (!silencio) desenhar();
 }
 function desligarSala() {
-  ON.ouvintes.forEach(r => r.off()); if (ON.acoes) ON.acoes.off(); ON.sessao++;
+  ON.ouvintes.forEach(r => r.off()); if (ON.acoes) ON.acoes.off(); ON.sessao++; Chat.desligar();
 }
 function sairOnline() {
   if (ON) {
@@ -866,7 +868,7 @@ function mostrarZoom(v) {
   zoomRel = setTimeout(() => { z.querySelector('img').src = src; z.classList.toggle('pat', v.tipo === 'patrono'); posZoom(); z.classList.add('on'); }, 160);
 }
 $('reacoes').innerHTML = REACOES.map(e => `<button onclick="reagir('${e}')">${e}</button>`).join('');
-if (typeof Som !== 'undefined' && $('bSom')) $('bSom').textContent = Som.mudo ? 'Som: não' : 'Som: sim';
+if (typeof Som !== 'undefined' && $('bSom')) { $('bSom').textContent = Som.mudo ? 'Efeitos: não' : 'Efeitos: sim'; $('bMus').textContent = Som.semMusica ? 'Música: não' : 'Música: sim'; }
 const p0 = new URLSearchParams(location.search).get('sala') || localStorage.getItem('quilate.sala');
 if (p0 && /^[A-Z0-9]{1,8}$/.test(p0)) { telaInicio(); abrir(`<h3>Voltar para a sala ${p0}?</h3><div class="op"><button class="pri" onclick="entrarSala('${p0}')">Entrar</button><button onclick="sairOnline()">Não</button></div><p id="oErro" class="erro"></p>`); }
 else telaInicio();
